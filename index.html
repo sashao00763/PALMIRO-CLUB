@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>PALMIRO CLUB — Онлайн судейский пульт</title>
-    <!-- Telegram WebApp SDK для нативной работы внутри Telegram Mini App -->
+    <title>PALMIROCLUB — Судейский пульт</title>
+    <!-- Telegram WebApp SDK -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -25,10 +25,10 @@
                     },
                     colors: {
                         carbon: {
-                            950: '#07080c',
-                            900: '#0f1118',
-                            800: '#171a24',
-                            700: '#222634',
+                            950: '#050507',
+                            900: '#0d0e12',
+                            800: '#14161d',
+                            700: '#1f232e',
                         },
                         neon: {
                             orange: '#ff4d00',
@@ -44,35 +44,28 @@
     </script>
     <style>
         body {
-            background-color: #07080c;
+            background-color: #050507;
             color: #f3f4f6;
             background-image: 
-                radial-gradient(circle at 12% 0%, rgba(255, 77, 0, 0.16) 0%, transparent 45%),
-                radial-gradient(circle at 88% 8%, rgba(0, 240, 255, 0.10) 0%, transparent 42%);
+                radial-gradient(circle at 12% 0%, rgba(255, 77, 0, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 88% 8%, rgba(0, 240, 255, 0.09) 0%, transparent 42%);
             -webkit-tap-highlight-color: transparent;
         }
 
         .carbon-card {
-            background: linear-gradient(155deg, rgba(23, 26, 36, 0.94), rgba(15, 17, 24, 0.98));
+            background: linear-gradient(155deg, rgba(20, 22, 29, 0.96), rgba(13, 14, 18, 0.98));
             border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.7);
         }
 
-        /* Стилизованный госномер */
+        /* Российский стилизованный гос. номер */
         .license-plate {
             background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
             color: #090d16;
             border: 2px solid #1e293b;
             box-shadow: inset 0 0 0 1px rgba(255,255,255,0.9), 0 2px 6px rgba(0,0,0,0.45);
             font-family: 'JetBrains Mono', monospace;
-            letter-spacing: 0.05em;
-        }
-
-        /* Логотип PALMIRO CLUB */
-        .brand-gradient {
-            background: linear-gradient(90deg, #ffffff 0%, #ff9500 55%, #ff4d00 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.04em;
         }
 
         input[type="number"]::-webkit-inner-spin-button,
@@ -85,25 +78,25 @@
         }
 
         .tab-fade {
-            animation: fadeIn 0.2s ease-out forwards;
+            animation: fadeIn 0.18s ease-out forwards;
         }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
+            from { opacity: 0; transform: translateY(5px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         /* Карточки пьедестала */
         .podium-gold {
-            background: linear-gradient(180deg, rgba(250, 204, 21, 0.22) 0%, rgba(15, 17, 24, 0.98) 100%);
+            background: linear-gradient(180deg, rgba(250, 204, 21, 0.22) 0%, rgba(13, 14, 18, 0.98) 100%);
             border: 1px solid rgba(250, 204, 21, 0.55);
             box-shadow: 0 0 28px rgba(250, 204, 21, 0.16);
         }
         .podium-silver {
-            background: linear-gradient(180deg, rgba(203, 213, 225, 0.18) 0%, rgba(15, 17, 24, 0.98) 100%);
+            background: linear-gradient(180deg, rgba(203, 213, 225, 0.18) 0%, rgba(13, 14, 18, 0.98) 100%);
             border: 1px solid rgba(203, 213, 225, 0.42);
         }
         .podium-bronze {
-            background: linear-gradient(180deg, rgba(217, 119, 6, 0.22) 0%, rgba(15, 17, 24, 0.98) 100%);
+            background: linear-gradient(180deg, rgba(217, 119, 6, 0.22) 0%, rgba(13, 14, 18, 0.98) 100%);
             border: 1px solid rgba(217, 119, 6, 0.48);
         }
 
@@ -111,29 +104,38 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-neon-orange selection:text-white pb-24 sm:pb-10">
+<body class="min-h-screen flex flex-col selection:bg-neon-orange selection:text-white pb-24 sm:pb-8">
 
     <!-- Контейнер всплывающих уведомлений (Toast) -->
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-11/12 max-w-md"></div>
 
-    <!-- Шапка PALMIRO CLUB -->
-    <header class="sticky top-0 z-30 bg-carbon-950/92 backdrop-blur-lg border-b border-white/10">
+    <!-- Верхняя шапка PALMIROCLUB -->
+    <header class="sticky top-0 z-30 bg-carbon-950/95 backdrop-blur-lg border-b border-white/10">
         <div class="max-w-3xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
-            <!-- Логотип и название клуба -->
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-neon-orange via-red-600 to-amber-600 p-[1px] shadow-lg shadow-neon-orange/25 shrink-0">
-                    <div class="w-full h-full rounded-[15px] bg-carbon-950/85 flex items-center justify-center relative overflow-hidden">
-                        <span class="font-black italic text-base sm:text-lg tracking-tighter text-neon-orange">PC</span>
-                        <div class="absolute bottom-0 inset-x-0 h-1 bg-gradient-to-r from-neon-orange to-neon-cyan"></div>
-                    </div>
+            <!-- Логотип PALMIROCLUB -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-black border border-white/15 shadow-lg shadow-black overflow-hidden shrink-0 flex items-center justify-center relative">
+                    <svg id="palmiro-svg-logo" viewBox="0 0 200 200" class="w-full h-full bg-black" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#000000"/>
+                        <!-- Белый силуэт спорткара PALMIROCLUB -->
+                        <path d="M 14 96 C 48 84, 72 80, 92 70 C 110 61, 130 62, 152 70 C 166 75, 179 77, 188 76 C 178 81, 165 82, 148 77 C 127 70, 111 69, 94 76 C 74 84, 49 88, 14 96 Z" fill="#ffffff"/>
+                        <path d="M 96 78 C 113 73, 129 74, 147 80 C 131 79, 115 78, 96 78 Z" fill="#ffffff"/>
+                        <path d="M 164 84 L 184 85 L 176 92 L 181 97 L 172 91 L 177 86 Z" fill="#ffffff"/>
+                        <!-- Надпись PALMIROCLUB -->
+                        <text x="100" y="122" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="18.2" letter-spacing="1.4" text-anchor="middle">PALMIROCLUB</text>
+                    </svg>
                 </div>
+
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
-                        <h1 class="font-black text-base sm:text-xl tracking-tight uppercase italic brand-gradient truncate">
-                            PALMIRO CLUB
+                        <h1 class="font-black text-base sm:text-xl tracking-wider uppercase text-white truncate">
+                            PALMIROCLUB
                         </h1>
+                        <span class="hidden sm:inline-block text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-neon-orange/20 text-neon-orange border border-neon-orange/30">
+                            HIDE &amp; SEEK
+                        </span>
                     </div>
-                    <!-- Статус облачного подключения -->
+                    <!-- Статус синхронизации -->
                     <div id="connection-badge" class="flex items-center gap-1.5 mt-0.5">
                         <span class="w-2 h-2 rounded-full bg-gray-500"></span>
                         <span class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">ЛОКАЛЬНЫЙ РЕЖИМ</span>
@@ -141,12 +143,12 @@
                 </div>
             </div>
 
-            <!-- Правый блок: Роль (Зритель / Судья) + Протокол -->
+            <!-- Правый блок: Переключатель роли (Судья / Зритель) + Экспорт протокола -->
             <div class="flex items-center gap-1.5 shrink-0">
                 <button id="auth-role-btn" onclick="handleRoleButtonClick()" 
                     class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-gray-200 border border-white/15 text-xs font-extrabold transition active:scale-95">
-                    <i data-lucide="lock" class="w-3.5 h-3.5 text-neon-amber"></i>
-                    <span>Судья</span>
+                    <i data-lucide="eye" class="w-3.5 h-3.5 text-neon-cyan"></i>
+                    <span>Режим зрителя</span>
                 </button>
                 <button onclick="copyProtocolToClipboard()" title="Скопировать текстовый протокол"
                     class="p-2.5 rounded-xl bg-neon-orange/15 hover:bg-neon-orange/25 text-neon-orange border border-neon-orange/40 text-xs font-extrabold transition active:scale-95">
@@ -156,14 +158,19 @@
         </div>
     </header>
 
+    <!-- Верхняя навигация для ПК и планшетов -->
+    <nav id="top-nav" class="hidden sm:block max-w-3xl w-full mx-auto px-3.5 pt-3">
+        <!-- Заполняется через JS -->
+    </nav>
+
     <!-- Основная рабочая область -->
     <main id="app-content" class="flex-1 max-w-3xl w-full mx-auto px-3.5 pt-3.5">
         <!-- Контент рендерится динамически -->
     </main>
 
-    <!-- Нижняя панель навигации (динамически адаптируется под роль Зритель / Судья) -->
-    <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-carbon-950/95 backdrop-blur-xl border-t border-white/10 px-2 py-2 sm:sticky sm:bottom-auto">
-        <!-- Кнопки навигации рендерятся через JS -->
+    <!-- Нижняя панель навигации для мобильных устройств -->
+    <nav id="bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-carbon-950/95 backdrop-blur-xl border-t border-white/10 px-2 py-2">
+        <!-- Заполняется через JS -->
     </nav>
 
     <!-- Универсальное модальное окно -->
@@ -183,29 +190,33 @@
         // ==========================================
         // 1. КОНФИГУРАЦИЯ И НАЧАЛЬНОЕ СОСТОЯНИЕ
         // ==========================================
-        const LOCAL_DATA_KEY = 'palmiro_club_data_v2';
-        const LOCAL_FB_URL_KEY = 'palmiro_club_firebase_url_v2';
-        const LOCAL_ADMIN_AUTH_KEY = 'palmiro_club_is_judge_v2';
+        const LOCAL_DATA_KEY = 'palmiro_club_data_v3';
+        const LOCAL_FB_URL_KEY = 'palmiro_club_firebase_url_v3';
 
-        // Начальные данные, адаптированные под автопрятки / клубные заезды PALMIRO CLUB
         const DEFAULT_TOURNAMENT_DATA = {
             judgePin: '7777',
-            eventName: 'Автопрятки • Сезон PALMIRO CLUB',
+            eventName: 'Автопрятки • Сезон PALMIROCLUB',
             criteria: [
-                { id: 'crit_1', name: 'Скрытность и время', step: 5, max: 40, isPenalty: false },
-                { id: 'crit_2', name: 'Уход от погони / Манёвры', step: 5, max: 35, isPenalty: false },
-                { id: 'crit_3', name: 'Бонусное задание', step: 5, max: 25, isPenalty: false },
-                { id: 'crit_4', name: 'Штраф / Палево / Нарушение', step: 10, max: 0, isPenalty: true }
+                { id: 'crit_1', name: 'Скрытность и время в укрытии', step: 5, max: 40, isPenalty: false, roleTarget: 'hider' },
+                { id: 'crit_2', name: 'Уход от погони / Манёвры', step: 5, max: 35, isPenalty: false, roleTarget: 'hider' },
+                { id: 'crit_3', name: 'Найденные машины / Поиск', step: 10, max: 50, isPenalty: false, roleTarget: 'seeker' },
+                { id: 'crit_4', name: 'Бонусное задание', step: 5, max: 25, isPenalty: false, roleTarget: 'all' },
+                { id: 'crit_5', name: 'Штраф / Палево / Нарушение', step: 10, max: 0, isPenalty: true, roleTarget: 'all' }
             ],
+            roundRoles: {
+                1: { car_1: 'seeker', car_2: 'hider', car_3: 'hider', car_4: 'hider' },
+                2: { car_1: 'hider', car_2: 'seeker', car_3: 'hider', car_4: 'hider' },
+                3: { car_1: 'hider', car_2: 'hider', car_3: 'seeker', car_4: 'hider' }
+            },
             cars: [
                 {
                     id: 'car_1',
                     model: 'Toyota Mark II JZX100',
                     plate: 'Х100ЕР 163',
                     scores: {
-                        1: { crit_1: 35, crit_2: 25, crit_3: 20, crit_4: 0 },
-                        2: { crit_1: 30, crit_2: 30, crit_3: 25, crit_4: 0 },
-                        3: { crit_1: 40, crit_2: 30, crit_3: 20, crit_4: 0 }
+                        1: { crit_3: 40, crit_4: 20, crit_5: 0 },
+                        2: { crit_1: 35, crit_2: 30, crit_4: 20, crit_5: 0 },
+                        3: { crit_1: 40, crit_2: 30, crit_4: 20, crit_5: 0 }
                     }
                 },
                 {
@@ -213,9 +224,9 @@
                     model: 'ВАЗ 2107 Turbo',
                     plate: 'А777АА 163',
                     scores: {
-                        1: { crit_1: 30, crit_2: 30, crit_3: 20, crit_4: 0 },
-                        2: { crit_1: 35, crit_2: 25, crit_3: 25, crit_4: -10 },
-                        3: { crit_1: 35, crit_2: 35, crit_3: 25, crit_4: 0 }
+                        1: { crit_1: 30, crit_2: 30, crit_4: 20, crit_5: 0 },
+                        2: { crit_3: 40, crit_4: 25, crit_5: -10 },
+                        3: { crit_1: 35, crit_2: 35, crit_4: 25, crit_5: 0 }
                     }
                 },
                 {
@@ -223,9 +234,9 @@
                     model: 'BMW 3 Series E46',
                     plate: 'М046ВМ 777',
                     scores: {
-                        1: { crit_1: 25, crit_2: 25, crit_3: 15, crit_4: 0 },
-                        2: { crit_1: 30, crit_2: 25, crit_3: 20, crit_4: 0 },
-                        3: { crit_1: 35, crit_2: 30, crit_3: 20, crit_4: 0 }
+                        1: { crit_1: 25, crit_2: 25, crit_4: 15, crit_5: 0 },
+                        2: { crit_1: 30, crit_2: 25, crit_4: 20, crit_5: 0 },
+                        3: { crit_3: 50, crit_4: 20, crit_5: 0 }
                     }
                 },
                 {
@@ -233,76 +244,159 @@
                     model: 'Nissan Silvia S15',
                     plate: 'С015КР 125',
                     scores: {
-                        1: { crit_1: 30, crit_2: 20, crit_3: 15, crit_4: -10 },
-                        2: { crit_1: 25, crit_2: 25, crit_3: 20, crit_4: 0 },
-                        3: { crit_1: 30, crit_2: 25, crit_3: 20, crit_4: 0 }
+                        1: { crit_1: 30, crit_2: 20, crit_4: 15, crit_5: -10 },
+                        2: { crit_1: 25, crit_2: 25, crit_4: 20, crit_5: 0 },
+                        3: { crit_1: 30, crit_2: 25, crit_4: 20, crit_5: 0 }
                     }
                 }
             ]
         };
 
-        // Локальное UI-состояние (вкладка, выбранный раунд, выбранная машина, роль судьи)
+        // При каждом открытии или перезагрузке страницы приложение всегда стартует в режиме Зрителя
         let uiState = {
-            isJudge: sessionStorage.getItem(LOCAL_ADMIN_AUTH_KEY) === 'true',
-            activeTab: 'board', // 'board' (табло/судейство), 'podium' (итоги), 'cars' (авто), 'criteria' (пункты), 'settings' (онлайн)
-            activeRound: 1, // 1, 2, 3 или 'all'
+            isJudge: false,
+            activeTab: 'board', // 'board' | 'cars' | 'criteria' | 'podium' | 'settings'
+            activeRound: 1,     // 1, 2, 3 или 'all' (для зрителя)
+            roleFilter: 'all',  // 'all' | 'seeker' | 'hider'
             selectedCarId: null,
-            expandedCarIds: {}, // Для раскрытия деталей у зрителя
+            expandedCarIds: {},
             firebaseUrl: '',
             syncStatus: 'local', // 'local' | 'connecting' | 'live' | 'error'
             isSyncingWrite: false
         };
 
-        // Данные турнира (синхронизируются с облаком)
         let tournamentData = loadLocalData();
         let eventSource = null;
         let syncPushTimer = null;
 
         // ==========================================
-        // 2. ИНИЦИАЛИЗАЦИЯ TELEGRAM MINI APP И URL-ПАРАМЕТРОВ
+        // 2. УТИЛИТЫ, БЕЗОПАСНОСТЬ И МОДАЛЬНЫЕ ОКНА
+        // ==========================================
+        function uid(prefix = 'id') {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 6)}`;
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function safeLucideRefresh() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (e) {
+                console.warn('Lucide icons render warning:', e);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-carbon-800 border-neon-lime/50 text-white',
+                info: 'bg-carbon-800 border-neon-cyan/50 text-white',
+                warn: 'bg-carbon-800 border-neon-amber/50 text-white',
+                danger: 'bg-carbon-800 border-neon-red/50 text-white'
+            };
+            const iconMap = {
+                success: { name: 'check-circle-2', color: 'text-neon-lime' },
+                info: { name: 'info', color: 'text-neon-cyan' },
+                warn: { name: 'alert-circle', color: 'text-neon-amber' },
+                danger: { name: 'alert-triangle', color: 'text-neon-red' }
+            };
+
+            const iconCfg = iconMap[type] || iconMap.info;
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-bold transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i data-lucide="${iconCfg.name}" class="w-4 h-4 shrink-0 ${iconCfg.color}"></i><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+            safeLucideRefresh();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 280);
+            }, 2600);
+        }
+
+        function openModal(title, bodyHtml) {
+            const titleEl = document.getElementById('modal-title');
+            const bodyEl = document.getElementById('modal-body');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (!titleEl || !bodyEl || !backdrop) return;
+
+            titleEl.textContent = title;
+            bodyEl.innerHTML = bodyHtml;
+            backdrop.classList.remove('hidden');
+            safeLucideRefresh();
+        }
+
+        function closeModal() {
+            const backdrop = document.getElementById('modal-backdrop');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {
+            if (e.target && e.target.id === 'modal-backdrop') {
+                closeModal();
+            }
+        });
+
+        // ==========================================
+        // 3. ИНИЦИАЛИЗАЦИЯ ОКРУЖЕНИЯ И ХРАНИЛИЩА
         // ==========================================
         function initEnvironment() {
-            // Инициализация Telegram WebApp SDK
             try {
                 if (window.Telegram && window.Telegram.WebApp) {
                     const tg = window.Telegram.WebApp;
                     tg.ready();
                     tg.expand();
-                    if (tg.setHeaderColor) tg.setHeaderColor('#07080c');
-                    if (tg.setBackgroundColor) tg.setBackgroundColor('#07080c');
+                    if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#050507');
+                    if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#050507');
                 }
             } catch (e) {
                 console.warn('Telegram WebApp SDK init skipped:', e);
             }
 
-            // Проверяем параметр ?db= в адресной строке (для ссылок-приглашений игрокам)
-            const params = new URLSearchParams(window.location.search);
-            const dbParam = params.get('db');
-            if (dbParam) {
-                const cleaned = normalizeFirebaseUrl(dbParam);
-                if (cleaned) {
-                    uiState.firebaseUrl = cleaned;
-                    localStorage.setItem(LOCAL_FB_URL_KEY, cleaned);
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const dbParam = params.get('db');
+                if (dbParam) {
+                    const cleaned = normalizeFirebaseUrl(dbParam);
+                    if (cleaned) {
+                        uiState.firebaseUrl = cleaned;
+                        localStorage.setItem(LOCAL_FB_URL_KEY, cleaned);
+                    }
+                } else {
+                    const savedUrl = localStorage.getItem(LOCAL_FB_URL_KEY);
+                    if (savedUrl) {
+                        uiState.firebaseUrl = normalizeFirebaseUrl(savedUrl);
+                    }
                 }
-            } else {
-                const savedUrl = localStorage.getItem(LOCAL_FB_URL_KEY);
-                if (savedUrl) {
-                    uiState.firebaseUrl = normalizeFirebaseUrl(savedUrl);
-                }
+            } catch (e) {
+                console.warn('URL parse warning:', e);
             }
 
-            if (tournamentData.cars.length > 0) {
+            if (tournamentData.cars.length > 0 && !uiState.selectedCarId) {
                 uiState.selectedCarId = tournamentData.cars[0].id;
             }
         }
 
         function normalizeFirebaseUrl(url) {
             if (!url) return '';
-            let clean = url.trim().replace(/\/+$/, '');
+            let clean = String(url).trim().replace(/\/+$/, '');
             if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
                 clean = 'https://' + clean;
             }
-            // Убираем хвост .json, если пользователь вставил его целиком
             clean = clean.replace(/\/palmiro_club\.json$/i, '').replace(/\.json$/i, '');
             return clean;
         }
@@ -313,18 +407,54 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && Array.isArray(parsed.cars) && Array.isArray(parsed.criteria)) {
-                        return {
-                            judgePin: parsed.judgePin || '7777',
-                            eventName: parsed.eventName || 'Автопрятки • Сезон PALMIRO CLUB',
-                            criteria: parsed.criteria,
-                            cars: parsed.cars
-                        };
+                        return normalizeTournamentStructure(parsed);
                     }
                 }
             } catch (err) {
                 console.error('Ошибка чтения localStorage:', err);
             }
-            return JSON.parse(JSON.stringify(DEFAULT_TOURNAMENT_DATA));
+            return normalizeTournamentStructure(JSON.parse(JSON.stringify(DEFAULT_TOURNAMENT_DATA)));
+        }
+
+        function normalizeTournamentStructure(rawObj) {
+            const roundRoles = { 1: {}, 2: {}, 3: {} };
+            if (rawObj.roundRoles && typeof rawObj.roundRoles === 'object') {
+                [1, 2, 3].forEach(r => {
+                    if (rawObj.roundRoles[r] && typeof rawObj.roundRoles[r] === 'object') {
+                        roundRoles[r] = { ...rawObj.roundRoles[r] };
+                    }
+                });
+            }
+
+            const cars = Array.isArray(rawObj.cars) ? rawObj.cars : [];
+            cars.forEach(car => {
+                if (!car.scores || typeof car.scores !== 'object') {
+                    car.scores = { 1: {}, 2: {}, 3: {} };
+                }
+                [1, 2, 3].forEach(r => {
+                    if (!car.scores[r] || typeof car.scores[r] !== 'object') car.scores[r] = {};
+                    if (roundRoles[r][car.id] !== 'seeker' && roundRoles[r][car.id] !== 'hider') {
+                        roundRoles[r][car.id] = 'hider';
+                    }
+                });
+            });
+
+            const criteria = Array.isArray(rawObj.criteria) ? rawObj.criteria.map(c => ({
+                id: c.id || uid('crit'),
+                name: c.name || 'Критерий',
+                step: Math.max(1, Number(c.step) || 5),
+                max: Math.max(0, Number(c.max) || 0),
+                isPenalty: Boolean(c.isPenalty),
+                roleTarget: (c.roleTarget === 'seeker' || c.roleTarget === 'hider') ? c.roleTarget : 'all'
+            })) : [];
+
+            return {
+                judgePin: rawObj.judgePin || '7777',
+                eventName: rawObj.eventName || 'Автопрятки • Сезон PALMIROCLUB',
+                criteria,
+                roundRoles,
+                cars
+            };
         }
 
         function saveLocalData() {
@@ -336,7 +466,176 @@
         }
 
         // ==========================================
-        // 3. FIREBASE REALTIME DATABASE (SSE STREAM + REST PUT)
+        // 4. УПРАВЛЕНИЕ РОЛЬЮ ДОСТУПА (СУДЬЯ / ЗРИТЕЛЬ)
+        // ==========================================
+        function handleRoleButtonClick() {
+            if (uiState.isJudge) {
+                // Выход в режим зрителя (LIVE Табло)
+                uiState.isJudge = false;
+                if (['cars', 'criteria', 'settings'].includes(uiState.activeTab)) {
+                    uiState.activeTab = 'board';
+                }
+                showToast('Включён режим зрителя (LIVE Табло)', 'info');
+                renderApp();
+            } else {
+                // Запрос ПИН-кода для входа в режим Судьи (без подсказок пароля)
+                openModal('Вход в режим Судьи', `
+                    <form onsubmit="submitJudgeLogin(event)" class="space-y-4">
+                        <p class="text-xs text-gray-400">Введите ПИН-код судьи для управления баллами, ролями и списком участников.</p>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">ПИН-код судьи</label>
+                            <input type="password" inputmode="numeric" autocomplete="off" id="login-judge-pin" required autofocus placeholder="••••"
+                                class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-center font-mono font-black text-xl tracking-widest focus:outline-none focus:border-neon-orange" />
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                            <button type="submit" class="flex-1 py-3 rounded-xl bg-neon-orange text-white font-extrabold text-sm">Войти</button>
+                        </div>
+                    </form>
+                `);
+            }
+        }
+
+        function submitJudgeLogin(e) {
+            e.preventDefault();
+            const entered = document.getElementById('login-judge-pin')?.value.trim();
+            const actualPin = String(tournamentData.judgePin || '7777');
+            if (entered === actualPin) {
+                uiState.isJudge = true;
+                if (uiState.activeRound === 'all') uiState.activeRound = 1;
+                closeModal();
+                showToast('Доступ судьи активирован!', 'success');
+                renderApp();
+            } else {
+                showToast('Неверный ПИН-код судьи', 'danger');
+            }
+        }
+
+        // ==========================================
+        // 5. ГЛАВНЫЙ РЕНДЕРИНГ ИНТЕРФЕЙСА И НАВИГАЦИИ
+        // ==========================================
+        function updateHeaderStatus() {
+            const badgeEl = document.getElementById('connection-badge');
+            const roleBtn = document.getElementById('auth-role-btn');
+
+            if (badgeEl) {
+                if (uiState.syncStatus === 'live') {
+                    badgeEl.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-neon-lime animate-pulse"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-lime">LIVE • ОНЛАЙН</span>
+                    `;
+                } else if (uiState.syncStatus === 'connecting') {
+                    badgeEl.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-neon-amber animate-ping"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-amber">ПОДКЛЮЧЕНИЕ...</span>
+                    `;
+                } else if (uiState.syncStatus === 'error') {
+                    badgeEl.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-neon-red"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-red">ОШИБКА ОБЛАКА</span>
+                    `;
+                } else {
+                    badgeEl.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-gray-500"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">ЛОКАЛЬНЫЙ РЕЖИМ</span>
+                    `;
+                }
+            }
+
+            if (roleBtn) {
+                if (uiState.isJudge) {
+                    roleBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neon-orange/20 hover:bg-neon-orange/30 text-neon-orange border border-neon-orange/40 text-xs font-extrabold transition active:scale-95';
+                    roleBtn.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Судья</span>`;
+                } else {
+                    roleBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-gray-200 border border-white/15 text-xs font-extrabold transition active:scale-95';
+                    roleBtn.innerHTML = `<i data-lucide="eye" class="w-3.5 h-3.5 text-neon-cyan"></i><span>Режим зрителя</span>`;
+                }
+            }
+        }
+
+        function getNavItems() {
+            if (uiState.isJudge) {
+                return [
+                    { id: 'board', label: 'Судейство', icon: 'gauge' },
+                    { id: 'cars', label: `Авто (${tournamentData.cars.length})`, icon: 'car' },
+                    { id: 'criteria', label: 'Пункты', icon: 'sliders' },
+                    { id: 'podium', label: 'Итоги', icon: 'trophy' },
+                    { id: 'settings', label: 'Онлайн', icon: 'radio' }
+                ];
+            }
+            return [
+                { id: 'board', label: 'LIVE Табло', icon: 'radio' },
+                { id: 'podium', label: 'Пьедестал и Итоги', icon: 'trophy' }
+            ];
+        }
+
+        function switchTab(tabId) {
+            const allowedTabs = getNavItems().map(t => t.id);
+            uiState.activeTab = allowedTabs.includes(tabId) ? tabId : 'board';
+            renderApp();
+        }
+
+        function renderNavigation() {
+            const items = getNavItems();
+            if (!items.some(i => i.id === uiState.activeTab)) {
+                uiState.activeTab = 'board';
+            }
+
+            const colsClass = items.length === 5 ? 'grid-cols-5' : 'grid-cols-2';
+            const buttonsHtml = items.map(item => {
+                const isActive = uiState.activeTab === item.id;
+                return `
+                    <button onclick="switchTab('${item.id}')"
+                        class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-1.5 rounded-xl text-[10px] sm:text-xs font-extrabold transition active:scale-95 ${
+                            isActive
+                            ? 'bg-neon-orange text-white shadow-lg shadow-neon-orange/25'
+                            : 'text-gray-400 hover:text-white hover:bg-white/5'
+                        }">
+                        <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+                        <span class="truncate max-w-full">${item.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const topNav = document.getElementById('top-nav');
+            const bottomNav = document.getElementById('bottom-nav');
+
+            if (topNav) {
+                topNav.innerHTML = `<div class="grid ${colsClass} gap-1.5 bg-carbon-900 p-1.5 rounded-2xl border border-white/10">${buttonsHtml}</div>`;
+            }
+            if (bottomNav) {
+                bottomNav.innerHTML = `<div class="grid ${colsClass} gap-1">${buttonsHtml}</div>`;
+            }
+        }
+
+        function renderApp() {
+            updateHeaderStatus();
+            renderNavigation();
+
+            const contentEl = document.getElementById('app-content');
+            if (!contentEl) return;
+
+            let html = '';
+            if (uiState.activeTab === 'board') {
+                html = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
+            } else if (uiState.activeTab === 'cars' && uiState.isJudge) {
+                html = renderCarsTab();
+            } else if (uiState.activeTab === 'criteria' && uiState.isJudge) {
+                html = renderCriteriaTab();
+            } else if (uiState.activeTab === 'podium') {
+                html = renderPodiumTab();
+            } else if (uiState.activeTab === 'settings' && uiState.isJudge) {
+                html = renderSettingsTab();
+            } else {
+                html = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
+            }
+
+            contentEl.innerHTML = html;
+            safeLucideRefresh();
+        }
+
+        // ==========================================
+        // 6. FIREBASE REALTIME DATABASE (SSE + REST)
         // ==========================================
         function connectFirebaseStream() {
             if (eventSource) {
@@ -364,16 +663,13 @@
                     if (!event || !event.data) return;
                     try {
                         const payload = JSON.parse(event.data);
-                        // Firebase SSE присылает { path: "/", data: {...} }
                         if (payload && payload.path === '/') {
                             if (payload.data && typeof payload.data === 'object') {
                                 applyCloudData(payload.data);
                             } else if (payload.data === null && uiState.isJudge) {
-                                // Если база пустая и зашёл судья — инициализируем её текущими данными
                                 pushDataToCloud(true);
                             }
                         } else if (payload && payload.path && payload.data !== undefined) {
-                            // Частичное обновление: подтягиваем свежий снимок через GET для 100% целостности
                             fetchCloudSnapshot();
                         }
                     } catch (parseErr) {
@@ -418,30 +714,20 @@
         }
 
         function applyCloudData(cloudObj) {
-            // Если судья прямо сейчас отправляет свой клик, не перетираем его локальный стейт старым эхом
             if (uiState.isSyncingWrite) return;
-
-            tournamentData = {
-                judgePin: cloudObj.judgePin || tournamentData.judgePin || '7777',
-                eventName: cloudObj.eventName || 'Автопрятки • Сезон PALMIRO CLUB',
-                criteria: Array.isArray(cloudObj.criteria) ? cloudObj.criteria : [],
-                cars: Array.isArray(cloudObj.cars) ? cloudObj.cars : []
-            };
-
+            tournamentData = normalizeTournamentStructure(cloudObj);
             saveLocalData();
 
             if (tournamentData.cars.length > 0 && !tournamentData.cars.some(c => c.id === uiState.selectedCarId)) {
                 uiState.selectedCarId = tournamentData.cars[0].id;
             }
 
-            // Перерисовываем интерфейс только если пользователь не печатает прямо сейчас в input
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+            if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
                 renderApp();
             }
         }
 
-        // Сохранение изменений судьи (локально + отправка в Firebase)
         function commitTournamentChanges(immediate = false) {
             saveLocalData();
             if (!uiState.firebaseUrl || !uiState.isJudge) return;
@@ -495,135 +781,42 @@
         }
 
         // ==========================================
-        // 4. УТИЛИТЫ, УВЕДОМЛЕНИЯ И МОДАЛКИ
+        // 7. ПОДСЧЁТ БАЛЛОВ, РОЛИ В РАУНДАХ И РЕЙТИНГ
         // ==========================================
-        function uid(prefix = 'id') {
-            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        function getCarRoleInRound(carId, roundNum) {
+            const r = Number(roundNum);
+            if (![1, 2, 3].includes(r)) return 'hider';
+            const role = tournamentData.roundRoles?.[r]?.[carId];
+            return role === 'seeker' ? 'seeker' : 'hider';
         }
 
-        function escapeHtml(value) {
-            if (value === null || value === undefined) return '';
-            return String(value)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
+        function setCarRoleInRound(carId, roundNum, newRole) {
+            if (!uiState.isJudge) return;
+            const r = Number(roundNum);
+            if (![1, 2, 3].includes(r)) return;
+            if (!tournamentData.roundRoles) tournamentData.roundRoles = { 1: {}, 2: {}, 3: {} };
+            if (!tournamentData.roundRoles[r]) tournamentData.roundRoles[r] = {};
 
-        function showToast(text, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const el = document.createElement('div');
-
-            const styles = {
-                success: 'border-neon-lime/50 text-white',
-                info: 'border-neon-cyan/50 text-white',
-                warn: 'border-neon-orange/50 text-white',
-                danger: 'border-neon-red/50 text-white'
-            };
-            const icons = {
-                success: ['check-circle-2', 'text-neon-lime'],
-                info: ['info', 'text-neon-cyan'],
-                warn: ['alert-circle', 'text-neon-orange'],
-                danger: ['alert-triangle', 'text-neon-red']
-            };
-            const [iconName, iconColor] = icons[type] || icons.info;
-
-            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-carbon-800/95 border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-bold transition-all duration-300 ${styles[type] || styles.info}`;
-            el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0 ${iconColor}"></i><span>${escapeHtml(text)}</span>`;
-            container.appendChild(el);
-            lucide.createIcons();
-
-            setTimeout(() => {
-                el.style.opacity = '0';
-                el.style.transform = 'translateY(-8px)';
-                setTimeout(() => el.remove(), 260);
-            }, 2600);
-        }
-
-        function openModal(title, bodyHtml) {
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-body').innerHTML = bodyHtml;
-            document.getElementById('modal-backdrop').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function closeModal() {
-            document.getElementById('modal-backdrop').classList.add('hidden');
-        }
-
-        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
-            if (e.target.id === 'modal-backdrop') closeModal();
-        });
-
-        // ==========================================
-        // 5. РОЛИ ДОСТУПА (ЗРИТЕЛЬ / СУДЬЯ ПО ПИН-КОДУ)
-        // ==========================================
-        function handleRoleButtonClick() {
-            if (uiState.isJudge) {
-                openModal('Режим Судьи активен', `
-                    <p class="text-xs sm:text-sm text-gray-300 mb-5">Вы вошли как <b class="text-neon-orange">Судья PALMIRO CLUB</b>. Вы можете начислять баллы, менять участников, критерии и управлять облачной синхронизацией.</p>
-                    <div class="flex gap-2">
-                        <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-200 font-bold text-sm">Остаться судьёй</button>
-                        <button onclick="logoutJudge()" class="flex-1 py-3 rounded-xl bg-neon-red text-white font-extrabold text-sm">Выйти в режим зрителя</button>
-                    </div>
-                `);
-            } else {
-                openModal('Вход для судьи', `
-                    <form onsubmit="submitJudgePin(event)" class="space-y-4">
-                        <p class="text-xs text-gray-400">Введите ПИН-код судьи для доступа к начислению баллов и редактированию таблицы.</p>
-                        <div>
-                            <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1.5">ПИН-код судьи</label>
-                            <input type="password" inputmode="numeric" id="judge-pin-input" required placeholder="••••" autofocus
-                                class="w-full px-4 py-3.5 rounded-2xl bg-carbon-950 border border-white/15 text-white text-center font-mono text-2xl tracking-[0.4em] font-black focus:outline-none focus:border-neon-orange" />
-                        </div>
-                        <div class="flex gap-2 pt-1">
-                            <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
-                            <button type="submit" class="flex-1 py-3 rounded-xl bg-neon-orange text-white font-extrabold text-sm shadow-lg shadow-neon-orange/25">Войти</button>
-                        </div>
-                    </form>
-                `);
-                setTimeout(() => {
-                    const inp = document.getElementById('judge-pin-input');
-                    if (inp) inp.focus();
-                }, 80);
-            }
-        }
-
-        function submitJudgePin(e) {
-            e.preventDefault();
-            const entered = document.getElementById('judge-pin-input').value.trim();
-            const validPin = String(tournamentData.judgePin || '7777');
-
-            if (entered === validPin) {
-                uiState.isJudge = true;
-                sessionStorage.setItem(LOCAL_ADMIN_AUTH_KEY, 'true');
-                closeModal();
-                showToast('Доступ судьи открыт!', 'success');
-                renderApp();
-            } else {
-                showToast('Неверный ПИН-код судьи', 'danger');
-                const inp = document.getElementById('judge-pin-input');
-                if (inp) {
-                    inp.value = '';
-                    inp.focus();
-                }
-            }
-        }
-
-        function logoutJudge() {
-            uiState.isJudge = false;
-            sessionStorage.removeItem(LOCAL_ADMIN_AUTH_KEY);
-            if (['cars', 'criteria', 'settings'].includes(uiState.activeTab)) {
-                uiState.activeTab = 'board';
-            }
-            closeModal();
-            showToast('Вы перешли в режим Зрителя', 'info');
+            tournamentData.roundRoles[r][carId] = (newRole === 'seeker') ? 'seeker' : 'hider';
+            commitTournamentChanges(true);
             renderApp();
         }
 
-        // ==========================================
-        // 6. ПОДСЧЁТ БАЛЛОВ И РЕЙТИНГА
-        // ==========================================
+        function renderRoleBadgeHtml(role, compact = false) {
+            if (role === 'seeker') {
+                return `
+                    <span class="inline-flex items-center gap-1 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'} rounded-lg bg-neon-orange/20 text-neon-orange border border-neon-orange/40 font-extrabold uppercase tracking-wide shrink-0">
+                        <i data-lucide="radar" class="${compact ? 'w-3 h-3' : 'w-3.5 h-3.5'}"></i> Ищет
+                    </span>
+                `;
+            }
+            return `
+                <span class="inline-flex items-center gap-1 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'} rounded-lg bg-neon-cyan/15 text-neon-cyan border border-neon-cyan/35 font-extrabold uppercase tracking-wide shrink-0">
+                    <i data-lucide="eye-off" class="${compact ? 'w-3 h-3' : 'w-3.5 h-3.5'}"></i> Прячется
+                </span>
+            `;
+        }
+
         function getRoundScore(car, roundNum) {
             const roundObj = (car.scores && car.scores[roundNum]) ? car.scores[roundNum] : {};
             let total = 0;
@@ -653,135 +846,18 @@
         }
 
         // ==========================================
-        // 7. ОБНОВЛЕНИЕ ШАПКИ И НИЖНЕЙ НАВИГАЦИИ
-        // ==========================================
-        function updateHeaderStatus() {
-            const badge = document.getElementById('connection-badge');
-            const roleBtn = document.getElementById('auth-role-btn');
-
-            if (badge) {
-                if (uiState.syncStatus === 'live') {
-                    badge.innerHTML = `
-                        <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-neon-lime opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-neon-lime"></span>
-                        </span>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-lime">LIVE ОНЛАЙН</span>
-                    `;
-                } else if (uiState.syncStatus === 'connecting') {
-                    badge.innerHTML = `
-                        <span class="w-2 h-2 rounded-full bg-neon-amber animate-pulse"></span>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-amber">ПОДКЛЮЧЕНИЕ...</span>
-                    `;
-                } else if (uiState.syncStatus === 'error') {
-                    badge.innerHTML = `
-                        <span class="w-2 h-2 rounded-full bg-neon-red"></span>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-red">ОШИБКА СЕТИ</span>
-                    `;
-                } else {
-                    badge.innerHTML = `
-                        <span class="w-2 h-2 rounded-full bg-gray-500"></span>
-                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">ЛОКАЛЬНЫЙ РЕЖИМ</span>
-                    `;
-                }
-            }
-
-            if (roleBtn) {
-                if (uiState.isJudge) {
-                    roleBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neon-orange text-white shadow-md shadow-neon-orange/25 text-xs font-extrabold transition active:scale-95';
-                    roleBtn.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Судья</span>`;
-                } else {
-                    roleBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-gray-200 border border-white/15 text-xs font-extrabold transition active:scale-95';
-                    roleBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5 text-neon-amber"></i><span>Войти как судья</span>`;
-                }
-            }
-        }
-
-        function renderNavigation() {
-            const nav = document.getElementById('bottom-nav');
-            const carsCount = tournamentData.cars.length;
-            const critCount = tournamentData.criteria.length;
-
-            if (uiState.isJudge) {
-                // Полное меню судьи (5 вкладок)
-                nav.innerHTML = `
-                    <div class="max-w-3xl mx-auto grid grid-cols-5 gap-1">
-                        ${navItemHtml('board', 'gauge', 'Пульт')}
-                        ${navItemHtml('cars', 'car', 'Авто', carsCount)}
-                        ${navItemHtml('criteria', 'sliders', 'Пункты', critCount)}
-                        ${navItemHtml('podium', 'trophy', 'Итоги')}
-                        ${navItemHtml('settings', 'radio', 'Онлайн')}
-                    </div>
-                `;
-            } else {
-                // Компактное меню зрителя (2 вкладки: LIVE Табло и Пьедестал Итогов)
-                nav.innerHTML = `
-                    <div class="max-w-3xl mx-auto grid grid-cols-2 gap-2">
-                        ${navItemHtml('board', 'tv', 'LIVE Табло (3 раунда)')}
-                        ${navItemHtml('podium', 'trophy', 'Пьедестал и Итоги')}
-                    </div>
-                `;
-            }
-        }
-
-        function navItemHtml(tabId, iconName, label, badgeCount = null) {
-            const isActive = uiState.activeTab === tabId;
-            return `
-                <button onclick="switchTab('${tabId}')" 
-                    class="py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs font-bold transition relative ${
-                        isActive 
-                        ? 'bg-neon-orange text-white shadow-lg shadow-neon-orange/25' 
-                        : 'text-gray-400 hover:text-white hover:bg-white/5'
-                    }">
-                    <i data-lucide="${iconName}" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-                    <span class="truncate max-w-full px-1">${label}</span>
-                    ${badgeCount !== null ? `
-                        <span class="absolute top-1 right-2 sm:right-5 text-[9px] font-mono font-extrabold px-1.5 rounded-full ${isActive ? 'bg-black/30 text-white' : 'bg-white/10 text-gray-300'}">${badgeCount}</span>
-                    ` : ''}
-                </button>
-            `;
-        }
-
-        function switchTab(tabId) {
-            uiState.activeTab = tabId;
-            renderApp();
-        }
-
-        function renderApp() {
-            updateHeaderStatus();
-            renderNavigation();
-            const root = document.getElementById('app-content');
-
-            if (uiState.activeTab === 'board') {
-                root.innerHTML = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
-            } else if (uiState.activeTab === 'podium') {
-                root.innerHTML = renderPodiumTab();
-            } else if (uiState.activeTab === 'cars' && uiState.isJudge) {
-                root.innerHTML = renderCarsTab();
-            } else if (uiState.activeTab === 'criteria' && uiState.isJudge) {
-                root.innerHTML = renderCriteriaTab();
-            } else if (uiState.activeTab === 'settings' && uiState.isJudge) {
-                root.innerHTML = renderSettingsTab();
-            } else {
-                uiState.activeTab = 'board';
-                root.innerHTML = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
-            }
-
-            lucide.createIcons();
-        }
-
-        // ==========================================
-        // 8. РЕЖИМ ЗРИТЕЛЯ: LIVE ТАБЛО (3 РАУНДА + ДЕТАЛИЗАЦИЯ)
+        // 8. РЕЖИМ ЗРИТЕЛЯ: LIVE ТАБЛО (3 РАУНДА + РОЛИ)
         // ==========================================
         function renderViewerLiveBoardTab() {
             const cars = tournamentData.cars;
-            const roundFilter = uiState.activeRound; // 1, 2, 3 или 'all'
+            const roundFilter = uiState.activeRound;
+            const roleFilter = uiState.roleFilter;
 
             const bannerHtml = !uiState.firebaseUrl ? `
                 <div class="rounded-2xl bg-carbon-900/90 border border-white/10 p-3 flex items-center justify-between gap-2 text-xs text-gray-400">
                     <div class="flex items-center gap-2">
                         <i data-lucide="info" class="w-4 h-4 text-neon-cyan shrink-0"></i>
-                        <span>Открыт локальный режим. Для онлайн-трансляции судья должен подключить базу Firebase.</span>
+                        <span>Режим просмотра. Для редактирования нажмите «Режим зрителя» в шапке и введите ПИН судьи.</span>
                     </div>
                 </div>
             ` : `
@@ -800,38 +876,53 @@
                         ${bannerHtml}
                         <div class="carbon-card rounded-3xl p-8 text-center">
                             <h2 class="text-lg font-black uppercase text-white mb-1">Участники ещё не добавлены</h2>
-                            <p class="text-xs text-gray-400">Ожидайте начала регистрации от судьи PALMIRO CLUB.</p>
+                            <p class="text-xs text-gray-400">Ожидайте начала регистрации от судьи PALMIROCLUB.</p>
                         </div>
                     </div>
                 `;
             }
 
-            const carsListHtml = cars.map((car, index) => {
+            let seekersCount = 0;
+            let hidersCount = 0;
+            if (roundFilter !== 'all') {
+                cars.forEach(c => {
+                    if (getCarRoleInRound(c.id, roundFilter) === 'seeker') seekersCount++;
+                    else hidersCount++;
+                });
+            }
+
+            const renderViewerCarCard = (car, index) => {
                 const r1 = getRoundScore(car, 1);
                 const r2 = getRoundScore(car, 2);
                 const r3 = getRoundScore(car, 3);
                 const total = r1 + r2 + r3;
                 const isExpanded = !!uiState.expandedCarIds[car.id];
 
-                // Отображаемый акцентный счёт в зависимости от выбранного фильтра раунда
+                const role1 = getCarRoleInRound(car.id, 1);
+                const role2 = getCarRoleInRound(car.id, 2);
+                const role3 = getCarRoleInRound(car.id, 3);
+                const activeRoundRole = roundFilter !== 'all' ? getCarRoleInRound(car.id, roundFilter) : null;
+
                 const displayScore = roundFilter === 'all' ? total : getRoundScore(car, roundFilter);
                 const displayLabel = roundFilter === 'all' ? 'Всего' : `Раунд ${roundFilter}`;
 
-                // Детализация по критериям (раскрывается при клике на карточку машины)
                 const detailsHtml = isExpanded ? `
-                    <div class="mt-3 pt-3 border-t border-white/10 space-y-2">
-                        <div class="grid grid-cols-3 gap-1.5 text-center bg-carbon-950/80 p-2 rounded-xl border border-white/5">
-                            <div>
-                                <div class="text-[10px] text-gray-400 font-bold">РАУНД 1</div>
-                                <div class="font-mono font-extrabold text-sm text-white">${r1}</div>
+                    <div class="mt-3 pt-3 border-t border-white/10 space-y-2.5">
+                        <div class="grid grid-cols-3 gap-1.5 text-center bg-carbon-950/85 p-2 rounded-xl border border-white/5">
+                            <div class="flex flex-col items-center">
+                                <div class="text-[10px] text-gray-400 font-bold mb-1">РАУНД 1</div>
+                                ${renderRoleBadgeHtml(role1, true)}
+                                <div class="font-mono font-extrabold text-sm text-white mt-1">${r1} б.</div>
                             </div>
-                            <div class="border-x border-white/10">
-                                <div class="text-[10px] text-gray-400 font-bold">РАУНД 2</div>
-                                <div class="font-mono font-extrabold text-sm text-white">${r2}</div>
+                            <div class="border-x border-white/10 flex flex-col items-center">
+                                <div class="text-[10px] text-gray-400 font-bold mb-1">РАУНД 2</div>
+                                ${renderRoleBadgeHtml(role2, true)}
+                                <div class="font-mono font-extrabold text-sm text-white mt-1">${r2} б.</div>
                             </div>
-                            <div>
-                                <div class="text-[10px] text-gray-400 font-bold">РАУНД 3</div>
-                                <div class="font-mono font-extrabold text-sm text-white">${r3}</div>
+                            <div class="flex flex-col items-center">
+                                <div class="text-[10px] text-gray-400 font-bold mb-1">РАУНД 3</div>
+                                ${renderRoleBadgeHtml(role3, true)}
+                                <div class="font-mono font-extrabold text-sm text-white mt-1">${r3} б.</div>
                             </div>
                         </div>
 
@@ -863,10 +954,17 @@
                                     #${index + 1}
                                 </div>
                                 <div class="min-w-0">
-                                    <h3 class="font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(car.model)}</h3>
-                                    <div class="flex items-center gap-2 mt-1">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(car.model)}</h3>
+                                        ${activeRoundRole ? renderRoleBadgeHtml(activeRoundRole, true) : ''}
+                                    </div>
+                                    <div class="flex items-center gap-2 mt-1 flex-wrap">
                                         <span class="px-2 py-0.5 rounded license-plate text-[11px] font-extrabold uppercase">${escapeHtml(car.plate || 'Б/Н')}</span>
-                                        <span class="text-[11px] font-mono text-gray-400 hidden sm:inline">Р1: ${r1} • Р2: ${r2} • Р3: ${r3}</span>
+                                        ${roundFilter === 'all' ? `
+                                            <span class="text-[10px] font-mono text-gray-400">
+                                                Р1:${role1 === 'seeker' ? '🔍' : '🙈'}${r1} • Р2:${role2 === 'seeker' ? '🔍' : '🙈'}${r2} • Р3:${role3 === 'seeker' ? '🔍' : '🙈'}${r3}
+                                            </span>
+                                        ` : ''}
                                     </div>
                                 </div>
                             </div>
@@ -882,7 +980,49 @@
                         ${detailsHtml}
                     </div>
                 `;
-            }).join('');
+            };
+
+            let listContentHtml = '';
+            if (roundFilter !== 'all') {
+                const seekers = cars.map((c, idx) => ({ car: c, idx })).filter(x => getCarRoleInRound(x.car.id, roundFilter) === 'seeker');
+                const hiders = cars.map((c, idx) => ({ car: c, idx })).filter(x => getCarRoleInRound(x.car.id, roundFilter) === 'hider');
+
+                if (roleFilter === 'all' || roleFilter === 'seeker') {
+                    listContentHtml += `
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between px-1 pt-1">
+                                <span class="text-xs font-black uppercase tracking-wider text-neon-orange flex items-center gap-1.5">
+                                    <i data-lucide="radar" class="w-4 h-4"></i> Ищут в Раунде ${roundFilter} (${seekers.length})
+                                </span>
+                            </div>
+                            ${seekers.length > 0 
+                                ? seekers.map(x => renderViewerCarCard(x.car, x.idx)).join('') 
+                                : '<div class="rounded-2xl bg-carbon-900/60 border border-white/5 p-3.5 text-center text-xs text-gray-500">Никто не назначен на поиск</div>'}
+                        </div>
+                    `;
+                }
+
+                if (roleFilter === 'all' || roleFilter === 'hider') {
+                    listContentHtml += `
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between px-1 pt-2">
+                                <span class="text-xs font-black uppercase tracking-wider text-neon-cyan flex items-center gap-1.5">
+                                    <i data-lucide="eye-off" class="w-4 h-4"></i> Прячутся в Раунде ${roundFilter} (${hiders.length})
+                                </span>
+                            </div>
+                            ${hiders.length > 0 
+                                ? hiders.map(x => renderViewerCarCard(x.car, x.idx)).join('') 
+                                : '<div class="rounded-2xl bg-carbon-900/60 border border-white/5 p-3.5 text-center text-xs text-gray-500">Нет прячущихся машин</div>'}
+                        </div>
+                    `;
+                }
+            } else {
+                listContentHtml = `
+                    <div class="space-y-2.5">
+                        ${cars.map((car, idx) => renderViewerCarCard(car, idx)).join('')}
+                    </div>
+                `;
+            }
 
             return `
                 <div class="tab-fade space-y-3.5">
@@ -890,10 +1030,9 @@
 
                     <div class="px-0.5">
                         <h2 class="text-base sm:text-lg font-black uppercase italic text-white">${escapeHtml(tournamentData.eventName)}</h2>
-                        <p class="text-[11px] text-gray-400">Нажмите на любую машину, чтобы открыть разбивку баллов по пунктам</p>
+                        <p class="text-[11px] text-gray-400">Нажмите на машину для просмотра ролей и баллов по каждому пункту</p>
                     </div>
 
-                    <!-- Переключатель фильтра: Все 3 раунда / Раунд 1 / Раунд 2 / Раунд 3 -->
                     <div class="grid grid-cols-4 gap-1 bg-carbon-900 p-1 rounded-2xl border border-white/10">
                         ${[
                             { id: 'all', label: 'Все 3 р.' },
@@ -913,9 +1052,21 @@
                         }).join('')}
                     </div>
 
-                    <div class="space-y-2.5">
-                        ${carsListHtml}
-                    </div>
+                    ${roundFilter !== 'all' ? `
+                        <div class="grid grid-cols-3 gap-1.5 bg-carbon-900/80 p-1 rounded-2xl border border-white/10">
+                            <button onclick="setRoleFilter('all')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition ${roleFilter === 'all' ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}">
+                                Все (${cars.length})
+                            </button>
+                            <button onclick="setRoleFilter('seeker')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${roleFilter === 'seeker' ? 'bg-neon-orange text-white' : 'text-neon-orange/80 hover:text-neon-orange'}">
+                                <i data-lucide="radar" class="w-3 h-3"></i> Ищут (${seekersCount})
+                            </button>
+                            <button onclick="setRoleFilter('hider')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${roleFilter === 'hider' ? 'bg-neon-cyan text-carbon-950' : 'text-neon-cyan/80 hover:text-neon-cyan'}">
+                                <i data-lucide="eye-off" class="w-3 h-3"></i> Прячутся (${hidersCount})
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    ${listContentHtml}
                 </div>
             `;
         }
@@ -925,13 +1076,18 @@
             renderApp();
         }
 
+        function setRoleFilter(role) {
+            uiState.roleFilter = role;
+            renderApp();
+        }
+
         function toggleViewerCarDetails(carId) {
             uiState.expandedCarIds[carId] = !uiState.expandedCarIds[carId];
             renderApp();
         }
 
         // ==========================================
-        // 9. РЕЖИМ СУДЬИ: ПУЛЬТ ВЫСТАВЛЕНИЯ БАЛЛОВ
+        // 9. РЕЖИМ СУДЬИ: ПУЛЬТ ВЫСТАВЛЕНИЯ БАЛЛОВ И РОЛЕЙ
         // ==========================================
         function renderJudgePadTab() {
             if (uiState.activeRound === 'all') uiState.activeRound = 1;
@@ -972,43 +1128,83 @@
                 uiState.selectedCarId = activeCar.id;
             }
 
+            const activeRound = uiState.activeRound;
             const activeCarIndex = tournamentData.cars.findIndex(c => c.id === activeCar.id);
-            const currentRoundScore = getRoundScore(activeCar, uiState.activeRound);
+            const activeCarRole = getCarRoleInRound(activeCar.id, activeRound);
+            const currentRoundScore = getRoundScore(activeCar, activeRound);
             const totalScore = getCarTotalScore(activeCar);
 
-            const carSelectorPills = tournamentData.cars.map((car, idx) => {
+            const seekersList = tournamentData.cars.filter(c => getCarRoleInRound(c.id, activeRound) === 'seeker');
+            const hidersList = tournamentData.cars.filter(c => getCarRoleInRound(c.id, activeRound) === 'hider');
+
+            const filteredCarsForStrip = tournamentData.cars.filter(c => {
+                if (uiState.roleFilter === 'all') return true;
+                return getCarRoleInRound(c.id, activeRound) === uiState.roleFilter;
+            });
+
+            const carSelectorPills = filteredCarsForStrip.map((car) => {
+                const origIdx = tournamentData.cars.findIndex(x => x.id === car.id);
                 const isSelected = car.id === activeCar.id;
                 const carTotal = getCarTotalScore(car);
+                const roleInRound = getCarRoleInRound(car.id, activeRound);
+                const isSeeker = roleInRound === 'seeker';
+
                 return `
                     <button onclick="selectActiveCar('${car.id}')" 
                         class="shrink-0 text-left px-3.5 py-2.5 rounded-2xl border transition active:scale-95 ${
                             isSelected 
-                            ? 'bg-neon-orange/20 border-neon-orange text-white shadow-md shadow-neon-orange/15' 
+                            ? (isSeeker ? 'bg-neon-orange/20 border-neon-orange text-white shadow-md shadow-neon-orange/15' : 'bg-neon-cyan/15 border-neon-cyan text-white shadow-md shadow-neon-cyan/15')
                             : 'bg-carbon-900 border-white/10 text-gray-400 hover:text-white hover:border-white/20'
                         }">
                         <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="text-[10px] font-mono font-bold ${isSelected ? 'text-neon-orange' : 'text-gray-500'}">#${idx + 1}</span>
-                            <span class="text-[11px] font-mono font-extrabold ${isSelected ? 'text-neon-cyan' : 'text-gray-400'}">${carTotal} б.</span>
+                            <span class="text-[10px] font-mono font-bold ${isSelected ? 'text-white' : 'text-gray-500'}">#${origIdx + 1}</span>
+                            <span class="text-[9px] font-black uppercase px-1.5 py-0.2 rounded ${isSeeker ? 'bg-neon-orange/25 text-neon-orange' : 'bg-neon-cyan/20 text-neon-cyan'}">
+                                ${isSeeker ? 'Ищет' : 'Прячется'}
+                            </span>
                         </div>
-                        <div class="text-xs font-extrabold truncate max-w-[135px]">${escapeHtml(car.model)}</div>
-                        <div class="text-[10px] font-mono font-bold mt-0.5 opacity-80">${escapeHtml(car.plate)}</div>
+                        <div class="text-xs font-extrabold truncate max-w-[140px]">${escapeHtml(car.model)}</div>
+                        <div class="flex items-center justify-between gap-2 mt-0.5">
+                            <span class="text-[10px] font-mono font-bold opacity-80">${escapeHtml(car.plate)}</span>
+                            <span class="text-[10px] font-mono font-extrabold text-gray-300">${carTotal} б.</span>
+                        </div>
                     </button>
                 `;
             }).join('');
 
-            const criteriaCards = tournamentData.criteria.map(crit => {
-                const val = (activeCar.scores && activeCar.scores[uiState.activeRound] && activeCar.scores[uiState.activeRound][crit.id] !== undefined)
-                    ? Number(activeCar.scores[uiState.activeRound][crit.id])
+            const sortedCriteria = [...tournamentData.criteria].sort((a, b) => {
+                const aMatch = (a.roleTarget === activeCarRole) ? 0 : (a.roleTarget === 'all' ? 1 : 2);
+                const bMatch = (b.roleTarget === activeCarRole) ? 0 : (b.roleTarget === 'all' ? 1 : 2);
+                return aMatch - bMatch;
+            });
+
+            const criteriaCards = sortedCriteria.map(crit => {
+                const val = (activeCar.scores && activeCar.scores[activeRound] && activeCar.scores[activeRound][crit.id] !== undefined)
+                    ? Number(activeCar.scores[activeRound][crit.id])
                     : 0;
                 const step = Number(crit.step) || 1;
                 const isPenalty = crit.isPenalty;
+                const roleTarget = crit.roleTarget || 'all';
+
+                const isRecommendedForRole = (roleTarget === activeCarRole);
+                const isOtherRole = (roleTarget !== 'all' && roleTarget !== activeCarRole);
+
+                const targetBadge = roleTarget === 'seeker'
+                    ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-neon-orange/20 text-neon-orange border border-neon-orange/30">ДЛЯ ИЩУЩИХ</span>`
+                    : (roleTarget === 'hider'
+                        ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-neon-cyan/15 text-neon-cyan border border-neon-cyan/30">ДЛЯ ПРЯЧУЩИХСЯ</span>`
+                        : '');
 
                 return `
-                    <div class="carbon-card rounded-2xl p-3.5 sm:p-4">
+                    <div class="carbon-card rounded-2xl p-3.5 sm:p-4 transition ${
+                        isRecommendedForRole 
+                            ? (activeCarRole === 'seeker' ? 'border-neon-orange/50 shadow-neon-orange/10' : 'border-neon-cyan/50 shadow-neon-cyan/10') 
+                            : (isOtherRole ? 'opacity-55' : '')
+                    }">
                         <div class="flex items-center justify-between gap-2 mb-3">
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1.5 flex-wrap">
                                     <h4 class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(crit.name)}</h4>
+                                    ${targetBadge}
                                     ${isPenalty 
                                         ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-neon-red/20 text-neon-red border border-neon-red/30">ШТРАФ</span>`
                                         : (crit.max > 0 ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/5 text-gray-400">МАКС ${crit.max}</span>` : '')}
@@ -1018,7 +1214,7 @@
                         </div>
 
                         <div class="grid grid-cols-12 gap-2 items-center">
-                            <button onclick="changeCarScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', ${-step})"
+                            <button onclick="changeCarScore('${activeCar.id}', ${activeRound}, '${crit.id}', ${-step})"
                                 class="col-span-3 h-12 rounded-xl bg-carbon-800 hover:bg-carbon-700 active:scale-95 border border-white/10 font-mono font-extrabold text-base text-gray-200 transition flex items-center justify-center">
                                 -${step}
                             </button>
@@ -1026,22 +1222,22 @@
                             <div class="col-span-4">
                                 <input type="number" 
                                     value="${val}" 
-                                    onchange="setCarExactScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', this.value)"
+                                    onchange="setCarExactScore('${activeCar.id}', ${activeRound}, '${crit.id}', this.value)"
                                     class="w-full h-12 rounded-xl bg-carbon-950 border-2 ${val < 0 ? 'border-neon-red/60 text-neon-red' : (val > 0 ? 'border-neon-orange/60 text-white' : 'border-white/10 text-gray-400')} text-center font-mono font-black text-xl focus:outline-none focus:border-neon-cyan" />
                             </div>
 
-                            <button onclick="changeCarScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', ${step})"
+                            <button onclick="changeCarScore('${activeCar.id}', ${activeRound}, '${crit.id}', ${step})"
                                 class="col-span-3 h-12 rounded-xl ${isPenalty ? 'bg-carbon-800 hover:bg-carbon-700 text-gray-200 border-white/10' : 'bg-neon-orange hover:bg-orange-500 text-white border-neon-orange shadow-md shadow-neon-orange/20'} active:scale-95 border font-mono font-extrabold text-base transition flex items-center justify-center">
                                 +${step}
                             </button>
 
                             ${!isPenalty && crit.max > 0 ? `
-                                <button onclick="setCarExactScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', ${crit.max})" title="Максимум (${crit.max})"
+                                <button onclick="setCarExactScore('${activeCar.id}', ${activeRound}, '${crit.id}', ${crit.max})" title="Максимум (${crit.max})"
                                     class="col-span-2 h-12 rounded-xl bg-neon-cyan/15 hover:bg-neon-cyan/25 active:scale-95 border border-neon-cyan/40 font-mono font-extrabold text-xs text-neon-cyan transition flex items-center justify-center">
                                     MAX
                                 </button>
                             ` : `
-                                <button onclick="setCarExactScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', 0)" title="Сбросить в 0"
+                                <button onclick="setCarExactScore('${activeCar.id}', ${activeRound}, '${crit.id}', 0)" title="Сбросить в 0"
                                     class="col-span-2 h-12 rounded-xl bg-carbon-800 hover:bg-carbon-700 active:scale-95 border border-white/10 font-mono font-extrabold text-xs text-gray-400 transition flex items-center justify-center">
                                     0
                                 </button>
@@ -1056,20 +1252,36 @@
                     <!-- Переключатель 3 раундов -->
                     <div class="grid grid-cols-3 gap-1.5 bg-carbon-900 p-1.5 rounded-2xl border border-white/10">
                         ${[1, 2, 3].map(rNum => {
-                            const isActive = uiState.activeRound === rNum;
+                            const isActive = activeRound === rNum;
                             const rScore = getRoundScore(activeCar, rNum);
+                            const rRole = getCarRoleInRound(activeCar.id, rNum);
                             return `
                                 <button onclick="selectJudgeRound(${rNum})" 
-                                    class="py-2.5 px-2 rounded-xl transition flex flex-col items-center justify-center ${
+                                    class="py-2 px-2 rounded-xl transition flex flex-col items-center justify-center ${
                                         isActive 
                                         ? 'bg-gradient-to-r from-neon-orange to-red-600 text-white shadow-lg shadow-neon-orange/25' 
                                         : 'text-gray-400 hover:text-white hover:bg-white/5'
                                     }">
                                     <span class="text-xs font-extrabold uppercase tracking-wider">Раунд ${rNum}</span>
-                                    <span class="font-mono text-xs font-bold ${isActive ? 'text-white/95' : 'text-gray-500'}">${rScore} б.</span>
+                                    <span class="font-mono text-[11px] font-bold ${isActive ? 'text-white/95' : 'text-gray-500'}">
+                                        ${rRole === 'seeker' ? '🔍' : '🙈'} ${rScore} б.
+                                    </span>
                                 </button>
                             `;
                         }).join('')}
+                    </div>
+
+                    <!-- Фильтр состава раунда -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-carbon-900/90 p-1 rounded-2xl border border-white/10">
+                        <button onclick="setRoleFilter('all')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition ${uiState.roleFilter === 'all' ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}">
+                            Все (${tournamentData.cars.length})
+                        </button>
+                        <button onclick="setRoleFilter('seeker')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${uiState.roleFilter === 'seeker' ? 'bg-neon-orange text-white' : 'text-neon-orange/80 hover:text-neon-orange'}">
+                            <i data-lucide="radar" class="w-3.5 h-3.5"></i> Ищут (${seekersList.length})
+                        </button>
+                        <button onclick="setRoleFilter('hider')" class="py-1.5 px-2 rounded-xl text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${uiState.roleFilter === 'hider' ? 'bg-neon-cyan text-carbon-950' : 'text-neon-cyan/80 hover:text-neon-cyan'}">
+                            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Прячутся (${hidersList.length})
+                        </button>
                     </div>
 
                     <!-- Лента выбора участника -->
@@ -1086,16 +1298,18 @@
                             </div>
                         </div>
                         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                            ${carSelectorPills}
+                            ${filteredCarsForStrip.length > 0 
+                                ? carSelectorPills 
+                                : '<div class="w-full text-center py-3 text-xs text-gray-500 bg-carbon-900 rounded-2xl border border-white/5">В этой роли пока нет машин</div>'}
                         </div>
                     </div>
 
-                    <!-- Карточка активного автомобиля -->
-                    <div class="carbon-card rounded-3xl p-4 border-neon-orange/40 relative overflow-hidden">
+                    <!-- Карточка активного автомобиля + переключатель роли в этом раунде -->
+                    <div class="carbon-card rounded-3xl p-4 ${activeCarRole === 'seeker' ? 'border-neon-orange/50' : 'border-neon-cyan/45'} relative overflow-hidden space-y-3.5">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded-md bg-neon-orange/20 text-neon-orange font-mono font-extrabold text-xs">
+                                    <span class="px-2 py-0.5 rounded-md bg-white/10 text-white font-mono font-extrabold text-xs">
                                         #${activeCarIndex + 1}
                                     </span>
                                     <div class="px-2.5 py-0.5 rounded-md license-plate text-xs font-extrabold uppercase">
@@ -1109,13 +1323,37 @@
 
                             <div class="flex items-center gap-2 ml-auto">
                                 <div class="px-3.5 py-2 rounded-2xl bg-carbon-950 border border-neon-orange/40 text-right">
-                                    <div class="text-[10px] font-bold uppercase text-neon-orange">Раунд ${uiState.activeRound}</div>
+                                    <div class="text-[10px] font-bold uppercase text-neon-orange">Раунд ${activeRound}</div>
                                     <div class="font-mono font-black text-2xl text-white leading-none mt-0.5">${currentRoundScore}</div>
                                 </div>
                                 <div class="px-3.5 py-2 rounded-2xl bg-carbon-950 border border-neon-cyan/40 text-right">
                                     <div class="text-[10px] font-bold uppercase text-neon-cyan">Всего (3 р.)</div>
                                     <div class="font-mono font-black text-2xl text-neon-cyan leading-none mt-0.5">${totalScore}</div>
                                 </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2.5 border-t border-white/10">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">
+                                Роль участника в Раунде ${activeRound} (меняется отдельно для каждого раунда):
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="setCarRoleInRound('${activeCar.id}', ${activeRound}, 'hider')"
+                                    class="py-2.5 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 border transition active:scale-95 ${
+                                        activeCarRole === 'hider'
+                                        ? 'bg-neon-cyan text-carbon-950 border-neon-cyan shadow-lg shadow-neon-cyan/25'
+                                        : 'bg-carbon-950/80 text-gray-400 border-white/10 hover:text-white'
+                                    }">
+                                    <i data-lucide="eye-off" class="w-4 h-4"></i> Прячется
+                                </button>
+                                <button onclick="setCarRoleInRound('${activeCar.id}', ${activeRound}, 'seeker')"
+                                    class="py-2.5 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 border transition active:scale-95 ${
+                                        activeCarRole === 'seeker'
+                                        ? 'bg-neon-orange text-white border-neon-orange shadow-lg shadow-neon-orange/25'
+                                        : 'bg-carbon-950/80 text-gray-400 border-white/10 hover:text-white'
+                                    }">
+                                    <i data-lucide="radar" class="w-4 h-4"></i> Ищет
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -1127,9 +1365,9 @@
 
                     <!-- Кнопка следующего шага -->
                     <div class="pt-2 pb-2">
-                        ${uiState.activeRound < 3 ? `
-                            <button onclick="selectJudgeRound(${uiState.activeRound + 1})" class="w-full py-3.5 rounded-2xl bg-carbon-800 hover:bg-carbon-700 border border-white/15 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
-                                Перейти в Раунд ${uiState.activeRound + 1} <i data-lucide="arrow-right" class="w-4 h-4 text-neon-orange"></i>
+                        ${activeRound < 3 ? `
+                            <button onclick="selectJudgeRound(${activeRound + 1})" class="w-full py-3.5 rounded-2xl bg-carbon-800 hover:bg-carbon-700 border border-white/15 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
+                                Перейти в Раунд ${activeRound + 1} <i data-lucide="arrow-right" class="w-4 h-4 text-neon-orange"></i>
                             </button>
                         ` : `
                             <button onclick="switchTab('podium')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-yellow-500 to-amber-500 text-carbon-950 font-black text-sm shadow-lg shadow-yellow-500/25 flex items-center justify-center gap-2 active:scale-95 transition">
@@ -1265,7 +1503,7 @@
                                 </div>
                             </div>
                             <button type="submit" class="w-full py-3.5 rounded-2xl bg-neon-orange hover:bg-orange-500 text-white font-extrabold text-sm shadow-lg shadow-neon-orange/25 active:scale-95 transition">
-                                + Зарегистрировать авто в PALMIRO CLUB
+                                + Зарегистрировать авто в PALMIROCLUB
                             </button>
                         </form>
                     </div>
@@ -1295,6 +1533,11 @@
                 scores: { 1: {}, 2: {}, 3: {} }
             };
             tournamentData.cars.push(newCar);
+            if (!tournamentData.roundRoles) tournamentData.roundRoles = { 1: {}, 2: {}, 3: {} };
+            [1, 2, 3].forEach(r => {
+                if (!tournamentData.roundRoles[r]) tournamentData.roundRoles[r] = {};
+                tournamentData.roundRoles[r][newCar.id] = 'hider';
+            });
             uiState.selectedCarId = newCar.id;
             commitTournamentChanges(true);
             showToast(`Добавлен участник: ${model}`, 'success');
@@ -1371,6 +1614,11 @@
         function deleteCar(carId) {
             if (!uiState.isJudge) return;
             tournamentData.cars = tournamentData.cars.filter(c => c.id !== carId);
+            if (tournamentData.roundRoles) {
+                [1, 2, 3].forEach(r => {
+                    if (tournamentData.roundRoles[r]) delete tournamentData.roundRoles[r][carId];
+                });
+            }
             if (uiState.selectedCarId === carId) {
                 uiState.selectedCarId = tournamentData.cars[0] ? tournamentData.cars[0].id : null;
             }
@@ -1384,32 +1632,52 @@
         // 11. ВКЛАДКА «ПУНКТЫ» (КРИТЕРИИ НАЧИСЛЕНИЯ БАЛЛОВ)
         // ==========================================
         function renderCriteriaTab() {
-            const listHtml = tournamentData.criteria.map((crit, index) => `
-                <div class="carbon-card rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-mono font-bold text-gray-500">#${index + 1}</span>
-                            <h4 class="font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(crit.name)}</h4>
-                            ${crit.isPenalty
-                                ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-neon-red/20 text-neon-red">Штраф</span>'
-                                : '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-neon-lime/20 text-neon-lime">Баллы</span>'}
-                        </div>
-                        <div class="text-xs text-gray-400 mt-1 font-mono">
-                            Шаг: <b class="text-white">±${crit.step}</b>
-                            ${!crit.isPenalty && crit.max > 0 ? ` • Лимит: <b class="text-neon-cyan">${crit.max}</b>` : ' • Без лимита'}
-                        </div>
-                    </div>
+            const listHtml = tournamentData.criteria.map((crit, index) => {
+                const roleTarget = crit.roleTarget || 'all';
+                const roleBadge = roleTarget === 'seeker'
+                    ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-neon-orange/20 text-neon-orange">Для ищущих</span>'
+                    : (roleTarget === 'hider'
+                        ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-neon-cyan/15 text-neon-cyan">Для прячущихся</span>'
+                        : '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 text-gray-300">Для всех</span>');
 
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="openEditCriterionModal('${crit.id}')" title="Редактировать" class="p-2.5 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-neon-cyan border border-white/10 active:scale-95 transition">
-                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="confirmDeleteCriterion('${crit.id}')" title="Удалить" class="p-2.5 rounded-xl bg-carbon-800 hover:bg-neon-red/20 text-neon-red border border-white/10 active:scale-95 transition">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
+                return `
+                    <div class="carbon-card rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="flex flex-col gap-1 shrink-0">
+                                <button onclick="moveCriterion(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="p-1 rounded-lg bg-carbon-800 text-gray-400 hover:text-white disabled:opacity-25">
+                                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="moveCriterion(${index}, 1)" ${index === tournamentData.criteria.length - 1 ? 'disabled' : ''} class="p-1 rounded-lg bg-carbon-800 text-gray-400 hover:text-white disabled:opacity-25">
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-xs font-mono font-bold text-gray-500">#${index + 1}</span>
+                                    <h4 class="font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(crit.name)}</h4>
+                                    ${roleBadge}
+                                    ${crit.isPenalty
+                                        ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-neon-red/20 text-neon-red">Штраф</span>'
+                                        : ''}
+                                </div>
+                                <div class="text-xs text-gray-400 mt-1 font-mono">
+                                    Шаг: <b class="text-white">±${crit.step}</b>
+                                    ${!crit.isPenalty && crit.max > 0 ? ` • Лимит: <b class="text-neon-cyan">${crit.max}</b>` : ' • Без лимита'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="openEditCriterionModal('${crit.id}')" title="Редактировать" class="p-2.5 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-neon-cyan border border-white/10 active:scale-95 transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="confirmDeleteCriterion('${crit.id}')" title="Удалить" class="p-2.5 rounded-xl bg-carbon-800 hover:bg-neon-red/20 text-neon-red border border-white/10 active:scale-95 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
 
             return `
                 <div class="tab-fade space-y-4">
@@ -1420,7 +1688,7 @@
                         <form onsubmit="handleAddCriterion(event)" class="space-y-3">
                             <div>
                                 <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">За что начисляются / снимаются баллы *</label>
-                                <input type="text" id="add-crit-name" required placeholder="Например: Скрытность / Бонусное задание"
+                                <input type="text" id="add-crit-name" required placeholder="Например: Скрытность / Найденные авто"
                                     class="w-full px-3.5 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-semibold focus:outline-none focus:border-neon-cyan" />
                             </div>
                             <div class="grid grid-cols-12 gap-2.5 items-end">
@@ -1440,6 +1708,14 @@
                                         <span class="text-xs font-extrabold text-neon-red">Штраф</span>
                                     </label>
                                 </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Для какой роли этот пункт</label>
+                                <select id="add-crit-role" class="w-full px-3.5 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-bold focus:outline-none focus:border-neon-cyan">
+                                    <option value="all">Для всех участников</option>
+                                    <option value="hider">Только для тех, кто ПРЯЧЕТСЯ</option>
+                                    <option value="seeker">Только для тех, кто ИЩЕТ</option>
+                                </select>
                             </div>
                             <button type="submit" class="w-full py-3.5 rounded-2xl bg-neon-cyan hover:bg-cyan-300 text-carbon-950 font-black text-sm shadow-lg shadow-neon-cyan/20 active:scale-95 transition">
                                 + Добавить пункт оценки
@@ -1462,6 +1738,7 @@
             const step = Math.max(1, parseInt(document.getElementById('add-crit-step').value) || 1);
             const max = Math.max(0, parseInt(document.getElementById('add-crit-max').value) || 0);
             const isPenalty = document.getElementById('add-crit-penalty').checked;
+            const roleTarget = document.getElementById('add-crit-role').value || 'all';
             if (!name) return;
 
             tournamentData.criteria.push({
@@ -1469,16 +1746,29 @@
                 name,
                 step,
                 max: isPenalty ? 0 : max,
-                isPenalty
+                isPenalty,
+                roleTarget
             });
             commitTournamentChanges(true);
             showToast(`Пункт «${name}» добавлен`, 'success');
             renderApp();
         }
 
+        function moveCriterion(index, dir) {
+            if (!uiState.isJudge) return;
+            const target = index + dir;
+            if (target < 0 || target >= tournamentData.criteria.length) return;
+            const temp = tournamentData.criteria[index];
+            tournamentData.criteria[index] = tournamentData.criteria[target];
+            tournamentData.criteria[target] = temp;
+            commitTournamentChanges(true);
+            renderApp();
+        }
+
         function openEditCriterionModal(critId) {
             const crit = tournamentData.criteria.find(c => c.id === critId);
             if (!crit) return;
+            const roleTarget = crit.roleTarget || 'all';
 
             openModal('Редактировать пункт', `
                 <form onsubmit="submitEditCriterion(event, '${crit.id}')" class="space-y-4">
@@ -1498,6 +1788,14 @@
                             <input type="number" id="edit-crit-max" min="0" value="${crit.max}"
                                 class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold" />
                         </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">Привязка к роли</label>
+                        <select id="edit-crit-role" class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-bold">
+                            <option value="all" ${roleTarget === 'all' ? 'selected' : ''}>Для всех участников</option>
+                            <option value="hider" ${roleTarget === 'hider' ? 'selected' : ''}>Только для тех, кто ПРЯЧЕТСЯ</option>
+                            <option value="seeker" ${roleTarget === 'seeker' ? 'selected' : ''}>Только для тех, кто ИЩЕТ</option>
+                        </select>
                     </div>
                     <label class="flex items-center gap-2.5 p-3 rounded-xl bg-carbon-950 border border-white/10 cursor-pointer">
                         <input type="checkbox" id="edit-crit-penalty" ${crit.isPenalty ? 'checked' : ''} class="w-4 h-4 accent-neon-red" />
@@ -1521,6 +1819,7 @@
             crit.step = Math.max(1, parseInt(document.getElementById('edit-crit-step').value) || 1);
             crit.isPenalty = document.getElementById('edit-crit-penalty').checked;
             crit.max = crit.isPenalty ? 0 : Math.max(0, parseInt(document.getElementById('edit-crit-max').value) || 0);
+            crit.roleTarget = document.getElementById('edit-crit-role').value || 'all';
 
             commitTournamentChanges(true);
             closeModal();
@@ -1609,15 +1908,15 @@
                         <div>
                             <div class="grid grid-cols-3 gap-1 bg-carbon-950/75 p-2 rounded-xl border border-white/5 text-center mb-2.5">
                                 <div>
-                                    <div class="text-[9px] text-gray-400 font-bold">Р1</div>
+                                    <div class="text-[9px] text-gray-400 font-bold">Р1 ${getCarRoleInRound(car.id, 1) === 'seeker' ? '🔍' : '🙈'}</div>
                                     <div class="font-mono font-bold text-xs text-gray-200">${car.r1}</div>
                                 </div>
                                 <div class="border-x border-white/10">
-                                    <div class="text-[9px] text-gray-400 font-bold">Р2</div>
+                                    <div class="text-[9px] text-gray-400 font-bold">Р2 ${getCarRoleInRound(car.id, 2) === 'seeker' ? '🔍' : '🙈'}</div>
                                     <div class="font-mono font-bold text-xs text-gray-200">${car.r2}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[9px] text-gray-400 font-bold">Р3</div>
+                                    <div class="text-[9px] text-gray-400 font-bold">Р3 ${getCarRoleInRound(car.id, 3) === 'seeker' ? '🔍' : '🙈'}</div>
                                     <div class="font-mono font-bold text-xs text-gray-200">${car.r3}</div>
                                 </div>
                             </div>
@@ -1645,9 +1944,11 @@
                                     </div>
                                     <div class="min-w-0">
                                         <div class="font-bold text-white text-sm truncate">${escapeHtml(car.model)}</div>
-                                        <div class="flex items-center gap-2 mt-0.5">
+                                        <div class="flex items-center gap-2 mt-0.5 flex-wrap">
                                             <span class="px-1.5 py-0.2 rounded license-plate text-[10px] font-bold uppercase">${escapeHtml(car.plate || 'Б/Н')}</span>
-                                            <span class="text-[11px] font-mono text-gray-400">Р1:${car.r1} • Р2:${car.r2} • Р3:${car.r3}</span>
+                                            <span class="text-[11px] font-mono text-gray-400">
+                                                Р1:${getCarRoleInRound(car.id, 1) === 'seeker' ? '🔍' : '🙈'}${car.r1} • Р2:${getCarRoleInRound(car.id, 2) === 'seeker' ? '🔍' : '🙈'}${car.r2} • Р3:${getCarRoleInRound(car.id, 3) === 'seeker' ? '🔍' : '🙈'}${car.r3}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
@@ -1693,7 +1994,6 @@
 
             return `
                 <div class="tab-fade space-y-4">
-                    <!-- Блок 1: Подключение Firebase Realtime Database -->
                     <div class="carbon-card rounded-3xl p-4 sm:p-5 border-neon-lime/35 space-y-4">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-base font-black uppercase tracking-tight text-white flex items-center gap-2">
@@ -1723,7 +2023,6 @@
                             </div>
                         </form>
 
-                        <!-- Готовая ссылка-приглашение для игроков -->
                         ${uiState.firebaseUrl ? `
                             <div class="p-3.5 rounded-2xl bg-carbon-950 border border-neon-cyan/30 space-y-2.5">
                                 <div class="flex items-center justify-between">
@@ -1742,22 +2041,20 @@
                             </div>
                         ` : ''}
 
-                        <!-- Пошаговая инструкция -->
                         <details class="rounded-2xl bg-carbon-950/70 border border-white/10 p-3.5">
                             <summary class="text-xs font-extrabold text-gray-200 cursor-pointer select-none flex items-center justify-between">
                                 <span>Как за 2 минуты создать бесплатную базу Firebase?</span>
                                 <span class="text-neon-orange text-[11px]">Открыть инструкцию ▼</span>
                             </summary>
                             <ol class="mt-3 space-y-2 text-xs text-gray-300 list-decimal list-inside leading-relaxed">
-                                <li>Зайди на <b class="text-white">console.firebase.google.com</b> под своим Google-аккаунтом и нажми <b>«Create a project»</b> (назови, например, <i>palmiro-club</i>).</li>
+                                <li>Зайди на <b class="text-white">console.firebase.google.com</b> под своим Google-аккаунтом и нажми <b>«Create a project»</b>.</li>
                                 <li>В меню слева открой <b>Build → Realtime Database</b> и нажми <b>«Create Database»</b>.</li>
-                                <li>Выбери локацию и на шаге правил безопасности отметь <b>«Start in test mode»</b> (чтобы в Rules было <code class="text-neon-cyan">".read": true, ".write": true</code>).</li>
+                                <li>На шаге правил безопасности отметь <b>«Start in test mode»</b> (<code class="text-neon-cyan">".read": true, ".write": true</code>).</li>
                                 <li>Скопируй ссылку базы сверху (вида <code class="text-neon-lime">https://...-default-rtdb.firebaseio.com</code>), вставь в поле выше и нажми <b>«Подключить»</b>!</li>
                             </ol>
                         </details>
                     </div>
 
-                    <!-- Блок 2: Название этапа и смена ПИН-кода судьи -->
                     <div class="carbon-card rounded-3xl p-4 sm:p-5 space-y-4">
                         <h3 class="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                             <i data-lucide="settings" class="w-4 h-4 text-neon-orange"></i> Настройки игры и доступа
@@ -1770,9 +2067,15 @@
                                     class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-semibold focus:outline-none focus:border-neon-orange" />
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">ПИН-код судьи (по умолчанию 7777)</label>
-                                <input type="text" inputmode="numeric" id="settings-judge-pin" required value="${escapeHtml(tournamentData.judgePin)}"
-                                    class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold focus:outline-none focus:border-neon-orange" />
+                                <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">ПИН-код судьи</label>
+                                <div class="relative flex items-center">
+                                    <input type="password" inputmode="numeric" autocomplete="off" id="settings-judge-pin" required value="${escapeHtml(tournamentData.judgePin)}"
+                                        class="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold focus:outline-none focus:border-neon-orange" />
+                                    <button type="button" onclick="toggleSettingsPinVisibility()" title="Показать / скрыть ПИН-код"
+                                        class="absolute right-2.5 p-1.5 rounded-lg text-gray-400 hover:text-white transition">
+                                        <i id="settings-pin-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                             </div>
                             <button type="submit" class="w-full py-3 rounded-xl bg-carbon-800 hover:bg-carbon-700 border border-white/15 text-white font-extrabold text-xs sm:text-sm transition">
                                 Сохранить настройки
@@ -1780,7 +2083,6 @@
                         </form>
                     </div>
 
-                    <!-- Блок 3: Сброс баллов или сброс на шаблон -->
                     <div class="carbon-card rounded-3xl p-4 sm:p-5 space-y-2.5">
                         <h3 class="text-xs font-black uppercase tracking-wider text-gray-400 mb-2">Сброс данных</h3>
                         <button onclick="confirmResetScores()" class="w-full p-3 rounded-2xl bg-carbon-800 hover:bg-carbon-700 border border-white/10 text-left flex items-center justify-between">
@@ -1793,7 +2095,7 @@
                         <button onclick="confirmResetTemplate()" class="w-full p-3 rounded-2xl bg-carbon-800 hover:bg-carbon-700 border border-white/10 text-left flex items-center justify-between">
                             <div>
                                 <div class="text-xs sm:text-sm font-extrabold text-neon-cyan">Загрузить демо-шаблон автопряток</div>
-                                <div class="text-[11px] text-gray-400">Вернуть стартовые 4 машины и 4 пункта</div>
+                                <div class="text-[11px] text-gray-400">Вернуть стартовые 4 машины и 5 пунктов</div>
                             </div>
                             <i data-lucide="refresh-cw" class="w-4 h-4 text-neon-cyan"></i>
                         </button>
@@ -1855,14 +2157,16 @@
             renderApp();
         }
 
-        function confirmResetScores() {
-            openModal('Обнулить баллы?', `
-                <p class="text-sm text-gray-300 mb-5">Все начисленные баллы во всех 3 раундах станут равны <b>0</b> (и обновятся у всех зрителей).</p>
-                <div class="flex gap-2">
-                    <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
-                    <button onclick="executeResetScores()" class="flex-1 py-3 rounded-xl bg-neon-orange text-white font-extrabold text-sm">Обнулить</button>
-                </div>
-            `);
+        function toggleSettingsPinVisibility() {
+            const input = document.getElementById('settings-judge-pin');
+            const icon = document.getElementById('settings-pin-eye-icon');
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            if (icon) {
+                icon.setAttribute('data-lucide', isHidden ? 'eye-off' : 'eye');
+                safeLucideRefresh();
+            }
         }
 
         function executeResetScores() {
@@ -1877,7 +2181,7 @@
 
         function confirmResetTemplate() {
             openModal('Загрузить демо-шаблон?', `
-                <p class="text-sm text-gray-300 mb-5">Текущий список машин и пунктов будет заменён шаблоном автопряток PALMIRO CLUB.</p>
+                <p class="text-sm text-gray-300 mb-5">Текущий список машин и пунктов будет заменён шаблоном автопряток PALMIROCLUB.</p>
                 <div class="flex gap-2">
                     <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
                     <button onclick="executeResetTemplate()" class="flex-1 py-3 rounded-xl bg-neon-cyan text-carbon-950 font-extrabold text-sm">Загрузить</button>
@@ -1887,7 +2191,7 @@
 
         function executeResetTemplate() {
             const keepPin = tournamentData.judgePin || '7777';
-            tournamentData = JSON.parse(JSON.stringify(DEFAULT_TOURNAMENT_DATA));
+            tournamentData = normalizeTournamentStructure(JSON.parse(JSON.stringify(DEFAULT_TOURNAMENT_DATA)));
             tournamentData.judgePin = keepPin;
             uiState.selectedCarId = tournamentData.cars[0].id;
             commitTournamentChanges(true);
@@ -1897,7 +2201,7 @@
         }
 
         // ==========================================
-        // 14. ЭКСПОРТ ПРОТОКОЛА И БЕЗОПАСНОЕ КОПИРОВАНИЕ
+        // 14. ЭКСПОРТ ПРОТОКОЛА И КОПИРОВАНИЕ
         // ==========================================
         function copyTextSafe(text, successMsg) {
             const tempArea = document.createElement('textarea');
@@ -1925,20 +2229,24 @@
             }
 
             const medals = ['🥇 1 МЕСТО:', '🥈 2 МЕСТО:', '🥉 3 МЕСТО:'];
-            let report = `🏁 PALMIRO CLUB — ИТОГИ ЗАЕЗДА\n`;
+            let report = `🏁 PALMIROCLUB — ИТОГИ ЗАЕЗДА\n`;
             report += `📌 ${tournamentData.eventName}\n`;
             report += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
 
             board.forEach((car, index) => {
                 const rankLabel = index < 3 ? medals[index] : `${index + 1}.`;
+                const r1Role = getCarRoleInRound(car.id, 1) === 'seeker' ? 'Ищет' : 'Прячется';
+                const r2Role = getCarRoleInRound(car.id, 2) === 'seeker' ? 'Ищет' : 'Прячется';
+                const r3Role = getCarRoleInRound(car.id, 3) === 'seeker' ? 'Ищет' : 'Прячется';
+
                 report += `${rankLabel} ${car.model} [${car.plate}] — ${car.total} б.\n`;
-                report += `   (Раунд 1: ${car.r1} | Раунд 2: ${car.r2} | Раунд 3: ${car.r3})\n`;
+                report += `   Р1 (${r1Role}): ${car.r1} | Р2 (${r2Role}): ${car.r2} | Р3 (${r3Role}): ${car.r3}\n`;
             });
 
             report += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-            report += `Судейский пульт PALMIRO CLUB`;
+            report += `Судейский пульт PALMIROCLUB`;
 
-            copyTextSafe(report, 'Протокол PALMIRO CLUB скопирован!');
+            copyTextSafe(report, 'Протокол PALMIROCLUB скопирован!');
         }
 
         // ==========================================
