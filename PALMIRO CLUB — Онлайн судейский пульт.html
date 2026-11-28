@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PALMIRO CLUB — Онлайн судейский пульт</title>
+    <!-- Telegram WebApp SDK для нативной работы внутри Telegram Mini App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Шрифты Inter и JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        carbon: {
+                            950: '#07080c',
+                            900: '#0f1118',
+                            800: '#171a24',
+                            700: '#222634',
+                        },
+                        neon: {
+                            orange: '#ff4d00',
+                            amber: '#ff9500',
+                            cyan: '#00f0ff',
+                            lime: '#a3e635',
+                            red: '#ff2a55'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #07080c;
+            color: #f3f4f6;
+            background-image: 
+                radial-gradient(circle at 12% 0%, rgba(255, 77, 0, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 88% 8%, rgba(0, 240, 255, 0.10) 0%, transparent 42%);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .carbon-card {
+            background: linear-gradient(155deg, rgba(23, 26, 36, 0.94), rgba(15, 17, 24, 0.98));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Стилизованный госномер */
+        .license-plate {
+            background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+            color: #090d16;
+            border: 2px solid #1e293b;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.9), 0 2px 6px rgba(0,0,0,0.45);
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 0.05em;
+        }
+
+        /* Логотип PALMIRO CLUB */
+        .brand-gradient {
+            background: linear-gradient(90deg, #ffffff 0%, #ff9500 55%, #ff4d00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .tab-fade {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Карточки пьедестала */
+        .podium-gold {
+            background: linear-gradient(180deg, rgba(250, 204, 21, 0.22) 0%, rgba(15, 17, 24, 0.98) 100%);
+            border: 1px solid rgba(250, 204, 21, 0.55);
+            box-shadow: 0 0 28px rgba(250, 204, 21, 0.16);
+        }
+        .podium-silver {
+            background: linear-gradient(180deg, rgba(203, 213, 225, 0.18) 0%, rgba(15, 17, 24, 0.98) 100%);
+            border: 1px solid rgba(203, 213, 225, 0.42);
+        }
+        .podium-bronze {
+            background: linear-gradient(180deg, rgba(217, 119, 6, 0.22) 0%, rgba(15, 17, 24, 0.98) 100%);
+            border: 1px solid rgba(217, 119, 6, 0.48);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-neon-orange selection:text-white pb-24 sm:pb-10">
+
+    <!-- Контейнер всплывающих уведомлений (Toast) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-11/12 max-w-md"></div>
+
+    <!-- Шапка PALMIRO CLUB -->
+    <header class="sticky top-0 z-30 bg-carbon-950/92 backdrop-blur-lg border-b border-white/10">
+        <div class="max-w-3xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <!-- Логотип и название клуба -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-neon-orange via-red-600 to-amber-600 p-[1px] shadow-lg shadow-neon-orange/25 shrink-0">
+                    <div class="w-full h-full rounded-[15px] bg-carbon-950/85 flex items-center justify-center relative overflow-hidden">
+                        <span class="font-black italic text-base sm:text-lg tracking-tighter text-neon-orange">PC</span>
+                        <div class="absolute bottom-0 inset-x-0 h-1 bg-gradient-to-r from-neon-orange to-neon-cyan"></div>
+                    </div>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-black text-base sm:text-xl tracking-tight uppercase italic brand-gradient truncate">
+                            PALMIRO CLUB
+                        </h1>
+                    </div>
+                    <!-- Статус облачного подключения -->
+                    <div id="connection-badge" class="flex items-center gap-1.5 mt-0.5">
+                        <span class="w-2 h-2 rounded-full bg-gray-500"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">ЛОКАЛЬНЫЙ РЕЖИМ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Правый блок: Роль (Зритель / Судья) + Протокол -->
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="auth-role-btn" onclick="handleRoleButtonClick()" 
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-gray-200 border border-white/15 text-xs font-extrabold transition active:scale-95">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-neon-amber"></i>
+                    <span>Судья</span>
+                </button>
+                <button onclick="copyProtocolToClipboard()" title="Скопировать текстовый протокол"
+                    class="p-2.5 rounded-xl bg-neon-orange/15 hover:bg-neon-orange/25 text-neon-orange border border-neon-orange/40 text-xs font-extrabold transition active:scale-95">
+                    <i data-lucide="share" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основная рабочая область -->
+    <main id="app-content" class="flex-1 max-w-3xl w-full mx-auto px-3.5 pt-3.5">
+        <!-- Контент рендерится динамически -->
+    </main>
+
+    <!-- Нижняя панель навигации (динамически адаптируется под роль Зритель / Судья) -->
+    <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-carbon-950/95 backdrop-blur-xl border-t border-white/10 px-2 py-2 sm:sticky sm:bottom-auto">
+        <!-- Кнопки навигации рендерятся через JS -->
+    </nav>
+
+    <!-- Универсальное модальное окно -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-carbon-900 border border-white/15 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-title" class="text-base sm:text-lg font-black uppercase tracking-tight text-white">Заголовок</h3>
+                <button onclick="closeModal()" class="p-2 rounded-xl bg-carbon-800 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. КОНФИГУРАЦИЯ И НАЧАЛЬНОЕ СОСТОЯНИЕ
+        // ==========================================
+        const LOCAL_DATA_KEY = 'palmiro_club_data_v2';
+        const LOCAL_FB_URL_KEY = 'palmiro_club_firebase_url_v2';
+        const LOCAL_ADMIN_AUTH_KEY = 'palmiro_club_is_judge_v2';
+
+        // Начальные данные, адаптированные под автопрятки / клубные заезды PALMIRO CLUB
+        const DEFAULT_TOURNAMENT_DATA = {
+            judgePin: '7777',
+            eventName: 'Автопрятки • Сезон PALMIRO CLUB',
+            criteria: [
+                { id: 'crit_1', name: 'Скрытность и время', step: 5, max: 40, isPenalty: false },
+                { id: 'crit_2', name: 'Уход от погони / Манёвры', step: 5, max: 35, isPenalty: false },
+                { id: 'crit_3', name: 'Бонусное задание', step: 5, max: 25, isPenalty: false },
+                { id: 'crit_4', name: 'Штраф / Палево / Нарушение', step: 10, max: 0, isPenalty: true }
+            ],
+            cars: [
+                {
+                    id: 'car_1',
+                    model: 'Toyota Mark II JZX100',
+                    plate: 'Х100ЕР 163',
+                    scores: {
+                        1: { crit_1: 35, crit_2: 25, crit_3: 20, crit_4: 0 },
+                        2: { crit_1: 30, crit_2: 30, crit_3: 25, crit_4: 0 },
+                        3: { crit_1: 40, crit_2: 30, crit_3: 20, crit_4: 0 }
+                    }
+                },
+                {
+                    id: 'car_2',
+                    model: 'ВАЗ 2107 Turbo',
+                    plate: 'А777АА 163',
+                    scores: {
+                        1: { crit_1: 30, crit_2: 30, crit_3: 20, crit_4: 0 },
+                        2: { crit_1: 35, crit_2: 25, crit_3: 25, crit_4: -10 },
+                        3: { crit_1: 35, crit_2: 35, crit_3: 25, crit_4: 0 }
+                    }
+                },
+                {
+                    id: 'car_3',
+                    model: 'BMW 3 Series E46',
+                    plate: 'М046ВМ 777',
+                    scores: {
+                        1: { crit_1: 25, crit_2: 25, crit_3: 15, crit_4: 0 },
+                        2: { crit_1: 30, crit_2: 25, crit_3: 20, crit_4: 0 },
+                        3: { crit_1: 35, crit_2: 30, crit_3: 20, crit_4: 0 }
+                    }
+                },
+                {
+                    id: 'car_4',
+                    model: 'Nissan Silvia S15',
+                    plate: 'С015КР 125',
+                    scores: {
+                        1: { crit_1: 30, crit_2: 20, crit_3: 15, crit_4: -10 },
+                        2: { crit_1: 25, crit_2: 25, crit_3: 20, crit_4: 0 },
+                        3: { crit_1: 30, crit_2: 25, crit_3: 20, crit_4: 0 }
+                    }
+                }
+            ]
+        };
+
+        // Локальное UI-состояние (вкладка, выбранный раунд, выбранная машина, роль судьи)
+        let uiState = {
+            isJudge: sessionStorage.getItem(LOCAL_ADMIN_AUTH_KEY) === 'true',
+            activeTab: 'board', // 'board' (табло/судейство), 'podium' (итоги), 'cars' (авто), 'criteria' (пункты), 'settings' (онлайн)
+            activeRound: 1, // 1, 2, 3 или 'all'
+            selectedCarId: null,
+            expandedCarIds: {}, // Для раскрытия деталей у зрителя
+            firebaseUrl: '',
+            syncStatus: 'local', // 'local' | 'connecting' | 'live' | 'error'
+            isSyncingWrite: false
+        };
+
+        // Данные турнира (синхронизируются с облаком)
+        let tournamentData = loadLocalData();
+        let eventSource = null;
+        let syncPushTimer = null;
+
+        // ==========================================
+        // 2. ИНИЦИАЛИЗАЦИЯ TELEGRAM MINI APP И URL-ПАРАМЕТРОВ
+        // ==========================================
+        function initEnvironment() {
+            // Инициализация Telegram WebApp SDK
+            try {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    const tg = window.Telegram.WebApp;
+                    tg.ready();
+                    tg.expand();
+                    if (tg.setHeaderColor) tg.setHeaderColor('#07080c');
+                    if (tg.setBackgroundColor) tg.setBackgroundColor('#07080c');
+                }
+            } catch (e) {
+                console.warn('Telegram WebApp SDK init skipped:', e);
+            }
+
+            // Проверяем параметр ?db= в адресной строке (для ссылок-приглашений игрокам)
+            const params = new URLSearchParams(window.location.search);
+            const dbParam = params.get('db');
+            if (dbParam) {
+                const cleaned = normalizeFirebaseUrl(dbParam);
+                if (cleaned) {
+                    uiState.firebaseUrl = cleaned;
+                    localStorage.setItem(LOCAL_FB_URL_KEY, cleaned);
+                }
+            } else {
+                const savedUrl = localStorage.getItem(LOCAL_FB_URL_KEY);
+                if (savedUrl) {
+                    uiState.firebaseUrl = normalizeFirebaseUrl(savedUrl);
+                }
+            }
+
+            if (tournamentData.cars.length > 0) {
+                uiState.selectedCarId = tournamentData.cars[0].id;
+            }
+        }
+
+        function normalizeFirebaseUrl(url) {
+            if (!url) return '';
+            let clean = url.trim().replace(/\/+$/, '');
+            if (!clean.startsWith('http://') && !clean.startsWith('https://')) {
+                clean = 'https://' + clean;
+            }
+            // Убираем хвост .json, если пользователь вставил его целиком
+            clean = clean.replace(/\/palmiro_club\.json$/i, '').replace(/\.json$/i, '');
+            return clean;
+        }
+
+        function loadLocalData() {
+            try {
+                const raw = localStorage.getItem(LOCAL_DATA_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.cars) && Array.isArray(parsed.criteria)) {
+                        return {
+                            judgePin: parsed.judgePin || '7777',
+                            eventName: parsed.eventName || 'Автопрятки • Сезон PALMIRO CLUB',
+                            criteria: parsed.criteria,
+                            cars: parsed.cars
+                        };
+                    }
+                }
+            } catch (err) {
+                console.error('Ошибка чтения localStorage:', err);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_TOURNAMENT_DATA));
+        }
+
+        function saveLocalData() {
+            try {
+                localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(tournamentData));
+            } catch (err) {
+                console.error('Ошибка сохранения в localStorage:', err);
+            }
+        }
+
+        // ==========================================
+        // 3. FIREBASE REALTIME DATABASE (SSE STREAM + REST PUT)
+        // ==========================================
+        function connectFirebaseStream() {
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+
+            if (!uiState.firebaseUrl) {
+                uiState.syncStatus = 'local';
+                updateHeaderStatus();
+                return;
+            }
+
+            const endpoint = `${uiState.firebaseUrl}/palmiro_club.json`;
+            uiState.syncStatus = 'connecting';
+            updateHeaderStatus();
+
+            try {
+                eventSource = new EventSource(endpoint);
+
+                const handleIncomingPayload = (event) => {
+                    uiState.syncStatus = 'live';
+                    updateHeaderStatus();
+
+                    if (!event || !event.data) return;
+                    try {
+                        const payload = JSON.parse(event.data);
+                        // Firebase SSE присылает { path: "/", data: {...} }
+                        if (payload && payload.path === '/') {
+                            if (payload.data && typeof payload.data === 'object') {
+                                applyCloudData(payload.data);
+                            } else if (payload.data === null && uiState.isJudge) {
+                                // Если база пустая и зашёл судья — инициализируем её текущими данными
+                                pushDataToCloud(true);
+                            }
+                        } else if (payload && payload.path && payload.data !== undefined) {
+                            // Частичное обновление: подтягиваем свежий снимок через GET для 100% целостности
+                            fetchCloudSnapshot();
+                        }
+                    } catch (parseErr) {
+                        console.error('Ошибка разбора SSE пакета:', parseErr);
+                    }
+                };
+
+                eventSource.addEventListener('put', handleIncomingPayload);
+                eventSource.addEventListener('patch', handleIncomingPayload);
+
+                eventSource.onopen = () => {
+                    uiState.syncStatus = 'live';
+                    updateHeaderStatus();
+                };
+
+                eventSource.onerror = () => {
+                    uiState.syncStatus = 'error';
+                    updateHeaderStatus();
+                };
+            } catch (err) {
+                console.error('Ошибка запуска EventSource:', err);
+                uiState.syncStatus = 'error';
+                updateHeaderStatus();
+            }
+        }
+
+        async function fetchCloudSnapshot() {
+            if (!uiState.firebaseUrl) return;
+            try {
+                const res = await fetch(`${uiState.firebaseUrl}/palmiro_club.json`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (data && typeof data === 'object') {
+                    applyCloudData(data);
+                    uiState.syncStatus = 'live';
+                    updateHeaderStatus();
+                }
+            } catch (e) {
+                uiState.syncStatus = 'error';
+                updateHeaderStatus();
+            }
+        }
+
+        function applyCloudData(cloudObj) {
+            // Если судья прямо сейчас отправляет свой клик, не перетираем его локальный стейт старым эхом
+            if (uiState.isSyncingWrite) return;
+
+            tournamentData = {
+                judgePin: cloudObj.judgePin || tournamentData.judgePin || '7777',
+                eventName: cloudObj.eventName || 'Автопрятки • Сезон PALMIRO CLUB',
+                criteria: Array.isArray(cloudObj.criteria) ? cloudObj.criteria : [],
+                cars: Array.isArray(cloudObj.cars) ? cloudObj.cars : []
+            };
+
+            saveLocalData();
+
+            if (tournamentData.cars.length > 0 && !tournamentData.cars.some(c => c.id === uiState.selectedCarId)) {
+                uiState.selectedCarId = tournamentData.cars[0].id;
+            }
+
+            // Перерисовываем интерфейс только если пользователь не печатает прямо сейчас в input
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+                renderApp();
+            }
+        }
+
+        // Сохранение изменений судьи (локально + отправка в Firebase)
+        function commitTournamentChanges(immediate = false) {
+            saveLocalData();
+            if (!uiState.firebaseUrl || !uiState.isJudge) return;
+
+            if (syncPushTimer) clearTimeout(syncPushTimer);
+            if (immediate) {
+                pushDataToCloud();
+            } else {
+                syncPushTimer = setTimeout(() => {
+                    pushDataToCloud();
+                }, 180);
+            }
+        }
+
+        async function pushDataToCloud(showSuccessToast = false) {
+            if (!uiState.firebaseUrl) return;
+            uiState.isSyncingWrite = true;
+            const endpoint = `${uiState.firebaseUrl}/palmiro_club.json`;
+
+            const payload = {
+                ...tournamentData,
+                updatedAt: Date.now()
+            };
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Ошибка доступа (${response.status}). Проверьте правила .read / .write в Firebase.`);
+                }
+
+                uiState.syncStatus = 'live';
+                updateHeaderStatus();
+                if (showSuccessToast) {
+                    showToast('Облако Firebase подключено! Данные синхронизированы.', 'success');
+                }
+            } catch (err) {
+                console.error('Ошибка отправки в Firebase:', err);
+                uiState.syncStatus = 'error';
+                updateHeaderStatus();
+                showToast(err.message || 'Ошибка синхронизации с облаком', 'danger');
+            } finally {
+                setTimeout(() => {
+                    uiState.isSyncingWrite = false;
+                }, 250);
+            }
+        }
+
+        // ==========================================
+        // 4. УТИЛИТЫ, УВЕДОМЛЕНИЯ И МОДАЛКИ
+        // ==========================================
+        function uid(prefix = 'id') {
+            return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(text, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+
+            const styles = {
+                success: 'border-neon-lime/50 text-white',
+                info: 'border-neon-cyan/50 text-white',
+                warn: 'border-neon-orange/50 text-white',
+                danger: 'border-neon-red/50 text-white'
+            };
+            const icons = {
+                success: ['check-circle-2', 'text-neon-lime'],
+                info: ['info', 'text-neon-cyan'],
+                warn: ['alert-circle', 'text-neon-orange'],
+                danger: ['alert-triangle', 'text-neon-red']
+            };
+            const [iconName, iconColor] = icons[type] || icons.info;
+
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-carbon-800/95 border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-bold transition-all duration-300 ${styles[type] || styles.info}`;
+            el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0 ${iconColor}"></i><span>${escapeHtml(text)}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-8px)';
+                setTimeout(() => el.remove(), 260);
+            }, 2600);
+        }
+
+        function openModal(title, bodyHtml) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+
+        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-backdrop') closeModal();
+        });
+
+        // ==========================================
+        // 5. РОЛИ ДОСТУПА (ЗРИТЕЛЬ / СУДЬЯ ПО ПИН-КОДУ)
+        // ==========================================
+        function handleRoleButtonClick() {
+            if (uiState.isJudge) {
+                openModal('Режим Судьи активен', `
+                    <p class="text-xs sm:text-sm text-gray-300 mb-5">Вы вошли как <b class="text-neon-orange">Судья PALMIRO CLUB</b>. Вы можете начислять баллы, менять участников, критерии и управлять облачной синхронизацией.</p>
+                    <div class="flex gap-2">
+                        <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-200 font-bold text-sm">Остаться судьёй</button>
+                        <button onclick="logoutJudge()" class="flex-1 py-3 rounded-xl bg-neon-red text-white font-extrabold text-sm">Выйти в режим зрителя</button>
+                    </div>
+                `);
+            } else {
+                openModal('Вход для судьи', `
+                    <form onsubmit="submitJudgePin(event)" class="space-y-4">
+                        <p class="text-xs text-gray-400">Введите ПИН-код судьи для доступа к начислению баллов и редактированию таблицы.</p>
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1.5">ПИН-код судьи</label>
+                            <input type="password" inputmode="numeric" id="judge-pin-input" required placeholder="••••" autofocus
+                                class="w-full px-4 py-3.5 rounded-2xl bg-carbon-950 border border-white/15 text-white text-center font-mono text-2xl tracking-[0.4em] font-black focus:outline-none focus:border-neon-orange" />
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                            <button type="submit" class="flex-1 py-3 rounded-xl bg-neon-orange text-white font-extrabold text-sm shadow-lg shadow-neon-orange/25">Войти</button>
+                        </div>
+                    </form>
+                `);
+                setTimeout(() => {
+                    const inp = document.getElementById('judge-pin-input');
+                    if (inp) inp.focus();
+                }, 80);
+            }
+        }
+
+        function submitJudgePin(e) {
+            e.preventDefault();
+            const entered = document.getElementById('judge-pin-input').value.trim();
+            const validPin = String(tournamentData.judgePin || '7777');
+
+            if (entered === validPin) {
+                uiState.isJudge = true;
+                sessionStorage.setItem(LOCAL_ADMIN_AUTH_KEY, 'true');
+                closeModal();
+                showToast('Доступ судьи открыт!', 'success');
+                renderApp();
+            } else {
+                showToast('Неверный ПИН-код судьи', 'danger');
+                const inp = document.getElementById('judge-pin-input');
+                if (inp) {
+                    inp.value = '';
+                    inp.focus();
+                }
+            }
+        }
+
+        function logoutJudge() {
+            uiState.isJudge = false;
+            sessionStorage.removeItem(LOCAL_ADMIN_AUTH_KEY);
+            if (['cars', 'criteria', 'settings'].includes(uiState.activeTab)) {
+                uiState.activeTab = 'board';
+            }
+            closeModal();
+            showToast('Вы перешли в режим Зрителя', 'info');
+            renderApp();
+        }
+
+        // ==========================================
+        // 6. ПОДСЧЁТ БАЛЛОВ И РЕЙТИНГА
+        // ==========================================
+        function getRoundScore(car, roundNum) {
+            const roundObj = (car.scores && car.scores[roundNum]) ? car.scores[roundNum] : {};
+            let total = 0;
+            tournamentData.criteria.forEach(crit => {
+                const v = Number(roundObj[crit.id]);
+                if (!isNaN(v)) total += v;
+            });
+            return total;
+        }
+
+        function getCarTotalScore(car) {
+            return getRoundScore(car, 1) + getRoundScore(car, 2) + getRoundScore(car, 3);
+        }
+
+        function getLeaderboard() {
+            return tournamentData.cars.map((car, originalIndex) => {
+                const r1 = getRoundScore(car, 1);
+                const r2 = getRoundScore(car, 2);
+                const r3 = getRoundScore(car, 3);
+                const total = r1 + r2 + r3;
+                const bestRound = Math.max(r1, r2, r3);
+                return { ...car, originalIndex, r1, r2, r3, total, bestRound };
+            }).sort((a, b) => {
+                if (b.total !== a.total) return b.total - a.total;
+                return b.bestRound - a.bestRound;
+            });
+        }
+
+        // ==========================================
+        // 7. ОБНОВЛЕНИЕ ШАПКИ И НИЖНЕЙ НАВИГАЦИИ
+        // ==========================================
+        function updateHeaderStatus() {
+            const badge = document.getElementById('connection-badge');
+            const roleBtn = document.getElementById('auth-role-btn');
+
+            if (badge) {
+                if (uiState.syncStatus === 'live') {
+                    badge.innerHTML = `
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-neon-lime opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-neon-lime"></span>
+                        </span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-lime">LIVE ОНЛАЙН</span>
+                    `;
+                } else if (uiState.syncStatus === 'connecting') {
+                    badge.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-neon-amber animate-pulse"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-amber">ПОДКЛЮЧЕНИЕ...</span>
+                    `;
+                } else if (uiState.syncStatus === 'error') {
+                    badge.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-neon-red"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-neon-red">ОШИБКА СЕТИ</span>
+                    `;
+                } else {
+                    badge.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-gray-500"></span>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">ЛОКАЛЬНЫЙ РЕЖИМ</span>
+                    `;
+                }
+            }
+
+            if (roleBtn) {
+                if (uiState.isJudge) {
+                    roleBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-neon-orange text-white shadow-md shadow-neon-orange/25 text-xs font-extrabold transition active:scale-95';
+                    roleBtn.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i><span>Судья</span>`;
+                } else {
+                    roleBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-gray-200 border border-white/15 text-xs font-extrabold transition active:scale-95';
+                    roleBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5 text-neon-amber"></i><span>Войти как судья</span>`;
+                }
+            }
+        }
+
+        function renderNavigation() {
+            const nav = document.getElementById('bottom-nav');
+            const carsCount = tournamentData.cars.length;
+            const critCount = tournamentData.criteria.length;
+
+            if (uiState.isJudge) {
+                // Полное меню судьи (5 вкладок)
+                nav.innerHTML = `
+                    <div class="max-w-3xl mx-auto grid grid-cols-5 gap-1">
+                        ${navItemHtml('board', 'gauge', 'Пульт')}
+                        ${navItemHtml('cars', 'car', 'Авто', carsCount)}
+                        ${navItemHtml('criteria', 'sliders', 'Пункты', critCount)}
+                        ${navItemHtml('podium', 'trophy', 'Итоги')}
+                        ${navItemHtml('settings', 'radio', 'Онлайн')}
+                    </div>
+                `;
+            } else {
+                // Компактное меню зрителя (2 вкладки: LIVE Табло и Пьедестал Итогов)
+                nav.innerHTML = `
+                    <div class="max-w-3xl mx-auto grid grid-cols-2 gap-2">
+                        ${navItemHtml('board', 'tv', 'LIVE Табло (3 раунда)')}
+                        ${navItemHtml('podium', 'trophy', 'Пьедестал и Итоги')}
+                    </div>
+                `;
+            }
+        }
+
+        function navItemHtml(tabId, iconName, label, badgeCount = null) {
+            const isActive = uiState.activeTab === tabId;
+            return `
+                <button onclick="switchTab('${tabId}')" 
+                    class="py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs font-bold transition relative ${
+                        isActive 
+                        ? 'bg-neon-orange text-white shadow-lg shadow-neon-orange/25' 
+                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    }">
+                    <i data-lucide="${iconName}" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    <span class="truncate max-w-full px-1">${label}</span>
+                    ${badgeCount !== null ? `
+                        <span class="absolute top-1 right-2 sm:right-5 text-[9px] font-mono font-extrabold px-1.5 rounded-full ${isActive ? 'bg-black/30 text-white' : 'bg-white/10 text-gray-300'}">${badgeCount}</span>
+                    ` : ''}
+                </button>
+            `;
+        }
+
+        function switchTab(tabId) {
+            uiState.activeTab = tabId;
+            renderApp();
+        }
+
+        function renderApp() {
+            updateHeaderStatus();
+            renderNavigation();
+            const root = document.getElementById('app-content');
+
+            if (uiState.activeTab === 'board') {
+                root.innerHTML = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
+            } else if (uiState.activeTab === 'podium') {
+                root.innerHTML = renderPodiumTab();
+            } else if (uiState.activeTab === 'cars' && uiState.isJudge) {
+                root.innerHTML = renderCarsTab();
+            } else if (uiState.activeTab === 'criteria' && uiState.isJudge) {
+                root.innerHTML = renderCriteriaTab();
+            } else if (uiState.activeTab === 'settings' && uiState.isJudge) {
+                root.innerHTML = renderSettingsTab();
+            } else {
+                uiState.activeTab = 'board';
+                root.innerHTML = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
+            }
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 8. РЕЖИМ ЗРИТЕЛЯ: LIVE ТАБЛО (3 РАУНДА + ДЕТАЛИЗАЦИЯ)
+        // ==========================================
+        function renderViewerLiveBoardTab() {
+            const cars = tournamentData.cars;
+            const roundFilter = uiState.activeRound; // 1, 2, 3 или 'all'
+
+            const bannerHtml = !uiState.firebaseUrl ? `
+                <div class="rounded-2xl bg-carbon-900/90 border border-white/10 p-3 flex items-center justify-between gap-2 text-xs text-gray-400">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-neon-cyan shrink-0"></i>
+                        <span>Открыт локальный режим. Для онлайн-трансляции судья должен подключить базу Firebase.</span>
+                    </div>
+                </div>
+            ` : `
+                <div class="rounded-2xl bg-neon-lime/10 border border-neon-lime/25 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-xs font-bold text-neon-lime">
+                        <i data-lucide="radio" class="w-4 h-4 shrink-0"></i>
+                        <span>Прямой эфир • Табло обновляется автоматически</span>
+                    </div>
+                    <span class="text-[11px] font-mono text-gray-300 shrink-0">${cars.length} авто</span>
+                </div>
+            `;
+
+            if (cars.length === 0) {
+                return `
+                    <div class="tab-fade space-y-3">
+                        ${bannerHtml}
+                        <div class="carbon-card rounded-3xl p-8 text-center">
+                            <h2 class="text-lg font-black uppercase text-white mb-1">Участники ещё не добавлены</h2>
+                            <p class="text-xs text-gray-400">Ожидайте начала регистрации от судьи PALMIRO CLUB.</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const carsListHtml = cars.map((car, index) => {
+                const r1 = getRoundScore(car, 1);
+                const r2 = getRoundScore(car, 2);
+                const r3 = getRoundScore(car, 3);
+                const total = r1 + r2 + r3;
+                const isExpanded = !!uiState.expandedCarIds[car.id];
+
+                // Отображаемый акцентный счёт в зависимости от выбранного фильтра раунда
+                const displayScore = roundFilter === 'all' ? total : getRoundScore(car, roundFilter);
+                const displayLabel = roundFilter === 'all' ? 'Всего' : `Раунд ${roundFilter}`;
+
+                // Детализация по критериям (раскрывается при клике на карточку машины)
+                const detailsHtml = isExpanded ? `
+                    <div class="mt-3 pt-3 border-t border-white/10 space-y-2">
+                        <div class="grid grid-cols-3 gap-1.5 text-center bg-carbon-950/80 p-2 rounded-xl border border-white/5">
+                            <div>
+                                <div class="text-[10px] text-gray-400 font-bold">РАУНД 1</div>
+                                <div class="font-mono font-extrabold text-sm text-white">${r1}</div>
+                            </div>
+                            <div class="border-x border-white/10">
+                                <div class="text-[10px] text-gray-400 font-bold">РАУНД 2</div>
+                                <div class="font-mono font-extrabold text-sm text-white">${r2}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-gray-400 font-bold">РАУНД 3</div>
+                                <div class="font-mono font-extrabold text-sm text-white">${r3}</div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            ${tournamentData.criteria.map(crit => {
+                                const v1 = Number(car.scores?.[1]?.[crit.id]) || 0;
+                                const v2 = Number(car.scores?.[2]?.[crit.id]) || 0;
+                                const v3 = Number(car.scores?.[3]?.[crit.id]) || 0;
+                                const critSum = v1 + v2 + v3;
+                                return `
+                                    <div class="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-white/[0.02]">
+                                        <span class="text-gray-300 font-medium truncate pr-2">${escapeHtml(crit.name)}</span>
+                                        <div class="flex items-center gap-2 font-mono shrink-0">
+                                            <span class="text-[11px] text-gray-500">${v1} / ${v2} / ${v3}</span>
+                                            <span class="font-extrabold ${critSum < 0 ? 'text-neon-red' : 'text-neon-cyan'}">${critSum > 0 ? '+' + critSum : critSum}</span>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : '';
+
+                return `
+                    <div onclick="toggleViewerCarDetails('${car.id}')" class="carbon-card rounded-2xl p-3.5 sm:p-4 cursor-pointer hover:border-white/20 transition">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-8 h-8 rounded-xl bg-carbon-800 border border-white/10 flex items-center justify-center font-mono font-extrabold text-xs text-gray-400 shrink-0">
+                                    #${index + 1}
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 class="font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(car.model)}</h3>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="px-2 py-0.5 rounded license-plate text-[11px] font-extrabold uppercase">${escapeHtml(car.plate || 'Б/Н')}</span>
+                                        <span class="text-[11px] font-mono text-gray-400 hidden sm:inline">Р1: ${r1} • Р2: ${r2} • Р3: ${r3}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2.5 shrink-0">
+                                <div class="text-right px-3 py-1.5 rounded-xl bg-carbon-950 border border-white/10">
+                                    <div class="text-[9px] font-bold uppercase text-gray-400">${displayLabel}</div>
+                                    <div class="font-mono font-black text-lg sm:text-xl ${roundFilter === 'all' ? 'text-neon-cyan' : 'text-neon-orange'} leading-none mt-0.5">${displayScore}</div>
+                                </div>
+                                <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-gray-500"></i>
+                            </div>
+                        </div>
+                        ${detailsHtml}
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="tab-fade space-y-3.5">
+                    ${bannerHtml}
+
+                    <div class="px-0.5">
+                        <h2 class="text-base sm:text-lg font-black uppercase italic text-white">${escapeHtml(tournamentData.eventName)}</h2>
+                        <p class="text-[11px] text-gray-400">Нажмите на любую машину, чтобы открыть разбивку баллов по пунктам</p>
+                    </div>
+
+                    <!-- Переключатель фильтра: Все 3 раунда / Раунд 1 / Раунд 2 / Раунд 3 -->
+                    <div class="grid grid-cols-4 gap-1 bg-carbon-900 p-1 rounded-2xl border border-white/10">
+                        ${[
+                            { id: 'all', label: 'Все 3 р.' },
+                            { id: 1, label: 'Раунд 1' },
+                            { id: 2, label: 'Раунд 2' },
+                            { id: 3, label: 'Раунд 3' }
+                        ].map(item => {
+                            const active = roundFilter === item.id;
+                            return `
+                                <button onclick="setViewerRoundFilter(${typeof item.id === 'string' ? `'${item.id}'` : item.id})"
+                                    class="py-2 px-1 rounded-xl text-xs font-extrabold transition ${
+                                        active ? 'bg-neon-cyan text-carbon-950 shadow-md' : 'text-gray-400 hover:text-white'
+                                    }">
+                                    ${item.label}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="space-y-2.5">
+                        ${carsListHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function setViewerRoundFilter(val) {
+            uiState.activeRound = val;
+            renderApp();
+        }
+
+        function toggleViewerCarDetails(carId) {
+            uiState.expandedCarIds[carId] = !uiState.expandedCarIds[carId];
+            renderApp();
+        }
+
+        // ==========================================
+        // 9. РЕЖИМ СУДЬИ: ПУЛЬТ ВЫСТАВЛЕНИЯ БАЛЛОВ
+        // ==========================================
+        function renderJudgePadTab() {
+            if (uiState.activeRound === 'all') uiState.activeRound = 1;
+
+            if (tournamentData.cars.length === 0) {
+                return `
+                    <div class="tab-fade carbon-card rounded-3xl p-8 text-center mt-4">
+                        <div class="w-16 h-16 rounded-2xl bg-carbon-800 border border-white/10 flex items-center justify-center mx-auto mb-4 text-neon-orange">
+                            <i data-lucide="car" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="text-lg font-black uppercase text-white mb-2">Нет зарегистрированных авто</h2>
+                        <p class="text-xs sm:text-sm text-gray-400 mb-6">Добавьте машины и их номера во вкладке «Авто», чтобы начать судейство.</p>
+                        <button onclick="switchTab('cars')" class="px-6 py-3.5 rounded-2xl bg-neon-orange text-white font-extrabold text-sm shadow-lg shadow-neon-orange/25 active:scale-95 transition">
+                            + Добавить автомобили
+                        </button>
+                    </div>
+                `;
+            }
+
+            if (tournamentData.criteria.length === 0) {
+                return `
+                    <div class="tab-fade carbon-card rounded-3xl p-8 text-center mt-4">
+                        <div class="w-16 h-16 rounded-2xl bg-carbon-800 border border-white/10 flex items-center justify-center mx-auto mb-4 text-neon-cyan">
+                            <i data-lucide="sliders" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="text-lg font-black uppercase text-white mb-2">Не настроены пункты оценки</h2>
+                        <p class="text-xs sm:text-sm text-gray-400 mb-6">Создайте критерии начисления баллов во вкладке «Пункты».</p>
+                        <button onclick="switchTab('criteria')" class="px-6 py-3.5 rounded-2xl bg-neon-cyan text-carbon-950 font-extrabold text-sm shadow-lg shadow-neon-cyan/20 active:scale-95 transition">
+                            + Настроить пункты
+                        </button>
+                    </div>
+                `;
+            }
+
+            let activeCar = tournamentData.cars.find(c => c.id === uiState.selectedCarId);
+            if (!activeCar) {
+                activeCar = tournamentData.cars[0];
+                uiState.selectedCarId = activeCar.id;
+            }
+
+            const activeCarIndex = tournamentData.cars.findIndex(c => c.id === activeCar.id);
+            const currentRoundScore = getRoundScore(activeCar, uiState.activeRound);
+            const totalScore = getCarTotalScore(activeCar);
+
+            const carSelectorPills = tournamentData.cars.map((car, idx) => {
+                const isSelected = car.id === activeCar.id;
+                const carTotal = getCarTotalScore(car);
+                return `
+                    <button onclick="selectActiveCar('${car.id}')" 
+                        class="shrink-0 text-left px-3.5 py-2.5 rounded-2xl border transition active:scale-95 ${
+                            isSelected 
+                            ? 'bg-neon-orange/20 border-neon-orange text-white shadow-md shadow-neon-orange/15' 
+                            : 'bg-carbon-900 border-white/10 text-gray-400 hover:text-white hover:border-white/20'
+                        }">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[10px] font-mono font-bold ${isSelected ? 'text-neon-orange' : 'text-gray-500'}">#${idx + 1}</span>
+                            <span class="text-[11px] font-mono font-extrabold ${isSelected ? 'text-neon-cyan' : 'text-gray-400'}">${carTotal} б.</span>
+                        </div>
+                        <div class="text-xs font-extrabold truncate max-w-[135px]">${escapeHtml(car.model)}</div>
+                        <div class="text-[10px] font-mono font-bold mt-0.5 opacity-80">${escapeHtml(car.plate)}</div>
+                    </button>
+                `;
+            }).join('');
+
+            const criteriaCards = tournamentData.criteria.map(crit => {
+                const val = (activeCar.scores && activeCar.scores[uiState.activeRound] && activeCar.scores[uiState.activeRound][crit.id] !== undefined)
+                    ? Number(activeCar.scores[uiState.activeRound][crit.id])
+                    : 0;
+                const step = Number(crit.step) || 1;
+                const isPenalty = crit.isPenalty;
+
+                return `
+                    <div class="carbon-card rounded-2xl p-3.5 sm:p-4">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <h4 class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(crit.name)}</h4>
+                                    ${isPenalty 
+                                        ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-neon-red/20 text-neon-red border border-neon-red/30">ШТРАФ</span>`
+                                        : (crit.max > 0 ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/5 text-gray-400">МАКС ${crit.max}</span>` : '')}
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-mono text-gray-500 shrink-0">шаг ±${step}</span>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-2 items-center">
+                            <button onclick="changeCarScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', ${-step})"
+                                class="col-span-3 h-12 rounded-xl bg-carbon-800 hover:bg-carbon-700 active:scale-95 border border-white/10 font-mono font-extrabold text-base text-gray-200 transition flex items-center justify-center">
+                                -${step}
+                            </button>
+
+                            <div class="col-span-4">
+                                <input type="number" 
+                                    value="${val}" 
+                                    onchange="setCarExactScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', this.value)"
+                                    class="w-full h-12 rounded-xl bg-carbon-950 border-2 ${val < 0 ? 'border-neon-red/60 text-neon-red' : (val > 0 ? 'border-neon-orange/60 text-white' : 'border-white/10 text-gray-400')} text-center font-mono font-black text-xl focus:outline-none focus:border-neon-cyan" />
+                            </div>
+
+                            <button onclick="changeCarScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', ${step})"
+                                class="col-span-3 h-12 rounded-xl ${isPenalty ? 'bg-carbon-800 hover:bg-carbon-700 text-gray-200 border-white/10' : 'bg-neon-orange hover:bg-orange-500 text-white border-neon-orange shadow-md shadow-neon-orange/20'} active:scale-95 border font-mono font-extrabold text-base transition flex items-center justify-center">
+                                +${step}
+                            </button>
+
+                            ${!isPenalty && crit.max > 0 ? `
+                                <button onclick="setCarExactScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', ${crit.max})" title="Максимум (${crit.max})"
+                                    class="col-span-2 h-12 rounded-xl bg-neon-cyan/15 hover:bg-neon-cyan/25 active:scale-95 border border-neon-cyan/40 font-mono font-extrabold text-xs text-neon-cyan transition flex items-center justify-center">
+                                    MAX
+                                </button>
+                            ` : `
+                                <button onclick="setCarExactScore('${activeCar.id}', ${uiState.activeRound}, '${crit.id}', 0)" title="Сбросить в 0"
+                                    class="col-span-2 h-12 rounded-xl bg-carbon-800 hover:bg-carbon-700 active:scale-95 border border-white/10 font-mono font-extrabold text-xs text-gray-400 transition flex items-center justify-center">
+                                    0
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="tab-fade space-y-3.5">
+                    <!-- Переключатель 3 раундов -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-carbon-900 p-1.5 rounded-2xl border border-white/10">
+                        ${[1, 2, 3].map(rNum => {
+                            const isActive = uiState.activeRound === rNum;
+                            const rScore = getRoundScore(activeCar, rNum);
+                            return `
+                                <button onclick="selectJudgeRound(${rNum})" 
+                                    class="py-2.5 px-2 rounded-xl transition flex flex-col items-center justify-center ${
+                                        isActive 
+                                        ? 'bg-gradient-to-r from-neon-orange to-red-600 text-white shadow-lg shadow-neon-orange/25' 
+                                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                                    }">
+                                    <span class="text-xs font-extrabold uppercase tracking-wider">Раунд ${rNum}</span>
+                                    <span class="font-mono text-xs font-bold ${isActive ? 'text-white/95' : 'text-gray-500'}">${rScore} б.</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <!-- Лента выбора участника -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5 px-0.5">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400">Машина (${activeCarIndex + 1} из ${tournamentData.cars.length})</span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="stepActiveCar(-1)" class="px-2.5 py-1 rounded-lg bg-carbon-800 hover:bg-carbon-700 text-gray-300 text-xs font-bold border border-white/10 active:scale-95">
+                                    ← Пред.
+                                </button>
+                                <button onclick="stepActiveCar(1)" class="px-2.5 py-1 rounded-lg bg-carbon-800 hover:bg-carbon-700 text-gray-300 text-xs font-bold border border-white/10 active:scale-95">
+                                    След. →
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                            ${carSelectorPills}
+                        </div>
+                    </div>
+
+                    <!-- Карточка активного автомобиля -->
+                    <div class="carbon-card rounded-3xl p-4 border-neon-orange/40 relative overflow-hidden">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded-md bg-neon-orange/20 text-neon-orange font-mono font-extrabold text-xs">
+                                        #${activeCarIndex + 1}
+                                    </span>
+                                    <div class="px-2.5 py-0.5 rounded-md license-plate text-xs font-extrabold uppercase">
+                                        ${escapeHtml(activeCar.plate || 'Б/Н')}
+                                    </div>
+                                </div>
+                                <h2 class="text-xl sm:text-2xl font-black text-white mt-1.5 leading-tight">
+                                    ${escapeHtml(activeCar.model)}
+                                </h2>
+                            </div>
+
+                            <div class="flex items-center gap-2 ml-auto">
+                                <div class="px-3.5 py-2 rounded-2xl bg-carbon-950 border border-neon-orange/40 text-right">
+                                    <div class="text-[10px] font-bold uppercase text-neon-orange">Раунд ${uiState.activeRound}</div>
+                                    <div class="font-mono font-black text-2xl text-white leading-none mt-0.5">${currentRoundScore}</div>
+                                </div>
+                                <div class="px-3.5 py-2 rounded-2xl bg-carbon-950 border border-neon-cyan/40 text-right">
+                                    <div class="text-[10px] font-bold uppercase text-neon-cyan">Всего (3 р.)</div>
+                                    <div class="font-mono font-black text-2xl text-neon-cyan leading-none mt-0.5">${totalScore}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Пункты начисления баллов -->
+                    <div class="space-y-2.5">
+                        ${criteriaCards}
+                    </div>
+
+                    <!-- Кнопка следующего шага -->
+                    <div class="pt-2 pb-2">
+                        ${uiState.activeRound < 3 ? `
+                            <button onclick="selectJudgeRound(${uiState.activeRound + 1})" class="w-full py-3.5 rounded-2xl bg-carbon-800 hover:bg-carbon-700 border border-white/15 text-white font-extrabold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
+                                Перейти в Раунд ${uiState.activeRound + 1} <i data-lucide="arrow-right" class="w-4 h-4 text-neon-orange"></i>
+                            </button>
+                        ` : `
+                            <button onclick="switchTab('podium')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-yellow-500 to-amber-500 text-carbon-950 font-black text-sm shadow-lg shadow-yellow-500/25 flex items-center justify-center gap-2 active:scale-95 transition">
+                                <i data-lucide="trophy" class="w-4 h-4"></i> Открыть Пьедестал победителей
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectJudgeRound(roundNum) {
+            uiState.activeRound = roundNum;
+            renderApp();
+        }
+
+        function selectActiveCar(carId) {
+            uiState.selectedCarId = carId;
+            renderApp();
+        }
+
+        function stepActiveCar(direction) {
+            if (tournamentData.cars.length === 0) return;
+            const idx = tournamentData.cars.findIndex(c => c.id === uiState.selectedCarId);
+            const nextIdx = (idx + direction + tournamentData.cars.length) % tournamentData.cars.length;
+            uiState.selectedCarId = tournamentData.cars[nextIdx].id;
+            renderApp();
+        }
+
+        function changeCarScore(carId, roundNum, critId, delta) {
+            if (!uiState.isJudge) return;
+            const car = tournamentData.cars.find(c => c.id === carId);
+            const crit = tournamentData.criteria.find(c => c.id === critId);
+            if (!car || !crit) return;
+
+            if (!car.scores) car.scores = { 1: {}, 2: {}, 3: {} };
+            if (!car.scores[roundNum]) car.scores[roundNum] = {};
+
+            const prev = Number(car.scores[roundNum][critId]) || 0;
+            let next = prev + delta;
+
+            if (!crit.isPenalty && crit.max > 0 && next > crit.max) {
+                next = crit.max;
+            }
+
+            car.scores[roundNum][critId] = next;
+            commitTournamentChanges();
+            renderApp();
+        }
+
+        function setCarExactScore(carId, roundNum, critId, rawVal) {
+            if (!uiState.isJudge) return;
+            const car = tournamentData.cars.find(c => c.id === carId);
+            const crit = tournamentData.criteria.find(c => c.id === critId);
+            if (!car || !crit) return;
+
+            if (!car.scores) car.scores = { 1: {}, 2: {}, 3: {} };
+            if (!car.scores[roundNum]) car.scores[roundNum] = {};
+
+            let parsed = parseFloat(rawVal);
+            if (isNaN(parsed)) parsed = 0;
+            if (!crit.isPenalty && crit.max > 0 && parsed > crit.max) {
+                parsed = crit.max;
+            }
+
+            car.scores[roundNum][critId] = parsed;
+            commitTournamentChanges();
+            renderApp();
+        }
+
+        // ==========================================
+        // 10. ВКЛАДКА «АВТО» (ТОЛЬКО ДЛЯ СУДЬИ)
+        // ==========================================
+        function renderCarsTab() {
+            const listHtml = tournamentData.cars.map((car, index) => {
+                const total = getCarTotalScore(car);
+                return `
+                    <div class="carbon-card rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="flex flex-col gap-1 shrink-0">
+                                <button onclick="moveCar(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="p-1 rounded-lg bg-carbon-800 text-gray-400 hover:text-white disabled:opacity-25">
+                                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="moveCar(${index}, 1)" ${index === tournamentData.cars.length - 1 ? 'disabled' : ''} class="p-1 rounded-lg bg-carbon-800 text-gray-400 hover:text-white disabled:opacity-25">
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-mono font-bold text-gray-500">#${index + 1}</span>
+                                    <h4 class="font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(car.model)}</h4>
+                                </div>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="px-2 py-0.5 rounded license-plate text-[11px] font-extrabold uppercase">${escapeHtml(car.plate || 'Б/Н')}</span>
+                                    <span class="text-xs font-mono text-gray-400">Сумма: <b class="text-neon-cyan">${total}</b></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="jumpToJudgeCar('${car.id}')" class="px-2.5 py-2 rounded-xl bg-neon-orange/15 hover:bg-neon-orange/25 text-neon-orange border border-neon-orange/30 text-xs font-extrabold active:scale-95 transition">
+                                Судить
+                            </button>
+                            <button onclick="openEditCarModal('${car.id}')" title="Редактировать" class="p-2 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-neon-cyan border border-white/10 active:scale-95 transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="confirmDeleteCar('${car.id}')" title="Удалить" class="p-2 rounded-xl bg-carbon-800 hover:bg-neon-red/20 text-neon-red border border-white/10 active:scale-95 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="tab-fade space-y-4">
+                    <div class="carbon-card rounded-3xl p-4 sm:p-5 border-neon-orange/35">
+                        <h2 class="text-base font-black uppercase tracking-tight text-white mb-3 flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-neon-orange"></i> Добавить автомобиль
+                        </h2>
+                        <form onsubmit="handleAddCar(event)" class="space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                <div class="sm:col-span-7">
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Машина (марка / модель) *</label>
+                                    <input type="text" id="add-car-model" required placeholder="Например: ВАЗ 2107 / Toyota Mark II"
+                                        class="w-full px-3.5 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-semibold focus:outline-none focus:border-neon-orange" />
+                                </div>
+                                <div class="sm:col-span-5">
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Номер (гос. или бортовой)</label>
+                                    <input type="text" id="add-car-plate" placeholder="А777АА 163"
+                                        class="w-full px-3.5 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold uppercase focus:outline-none focus:border-neon-orange" />
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3.5 rounded-2xl bg-neon-orange hover:bg-orange-500 text-white font-extrabold text-sm shadow-lg shadow-neon-orange/25 active:scale-95 transition">
+                                + Зарегистрировать авто в PALMIRO CLUB
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Участники (${tournamentData.cars.length})</h3>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        ${tournamentData.cars.length > 0 ? listHtml : '<div class="carbon-card rounded-2xl p-6 text-center text-gray-500 text-sm">Список автомобилей пуст</div>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleAddCar(e) {
+            e.preventDefault();
+            if (!uiState.isJudge) return;
+            const model = document.getElementById('add-car-model').value.trim();
+            const plate = document.getElementById('add-car-plate').value.trim().toUpperCase();
+            if (!model) return;
+
+            const newCar = {
+                id: uid('car'),
+                model,
+                plate: plate || 'Б/Н',
+                scores: { 1: {}, 2: {}, 3: {} }
+            };
+            tournamentData.cars.push(newCar);
+            uiState.selectedCarId = newCar.id;
+            commitTournamentChanges(true);
+            showToast(`Добавлен участник: ${model}`, 'success');
+            renderApp();
+        }
+
+        function moveCar(index, dir) {
+            if (!uiState.isJudge) return;
+            const target = index + dir;
+            if (target < 0 || target >= tournamentData.cars.length) return;
+            const temp = tournamentData.cars[index];
+            tournamentData.cars[index] = tournamentData.cars[target];
+            tournamentData.cars[target] = temp;
+            commitTournamentChanges(true);
+            renderApp();
+        }
+
+        function jumpToJudgeCar(carId) {
+            uiState.selectedCarId = carId;
+            switchTab('board');
+        }
+
+        function openEditCarModal(carId) {
+            const car = tournamentData.cars.find(c => c.id === carId);
+            if (!car) return;
+
+            openModal('Редактировать авто', `
+                <form onsubmit="submitEditCar(event, '${car.id}')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">Машина (марка / модель) *</label>
+                        <input type="text" id="edit-car-model" required value="${escapeHtml(car.model)}"
+                            class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-semibold focus:outline-none focus:border-neon-orange" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">Номер машины</label>
+                        <input type="text" id="edit-car-plate" value="${escapeHtml(car.plate)}"
+                            class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold uppercase focus:outline-none focus:border-neon-orange" />
+                    </div>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                        <button type="submit" class="flex-1 py-3 rounded-xl bg-neon-cyan text-carbon-950 font-extrabold text-sm">Сохранить</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEditCar(e, carId) {
+            e.preventDefault();
+            if (!uiState.isJudge) return;
+            const car = tournamentData.cars.find(c => c.id === carId);
+            if (!car) return;
+
+            car.model = document.getElementById('edit-car-model').value.trim() || car.model;
+            car.plate = document.getElementById('edit-car-plate').value.trim().toUpperCase() || 'Б/Н';
+            commitTournamentChanges(true);
+            closeModal();
+            showToast('Данные машины обновлены', 'success');
+            renderApp();
+        }
+
+        function confirmDeleteCar(carId) {
+            const car = tournamentData.cars.find(c => c.id === carId);
+            if (!car) return;
+
+            openModal('Удалить участника?', `
+                <p class="text-sm text-gray-300 mb-5">Удалить <b class="text-white">${escapeHtml(car.model)}</b> (${escapeHtml(car.plate)}) и все его баллы?</p>
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                    <button onclick="deleteCar('${car.id}')" class="flex-1 py-3 rounded-xl bg-neon-red text-white font-extrabold text-sm">Удалить</button>
+                </div>
+            `);
+        }
+
+        function deleteCar(carId) {
+            if (!uiState.isJudge) return;
+            tournamentData.cars = tournamentData.cars.filter(c => c.id !== carId);
+            if (uiState.selectedCarId === carId) {
+                uiState.selectedCarId = tournamentData.cars[0] ? tournamentData.cars[0].id : null;
+            }
+            commitTournamentChanges(true);
+            closeModal();
+            showToast('Участник удалён', 'danger');
+            renderApp();
+        }
+
+        // ==========================================
+        // 11. ВКЛАДКА «ПУНКТЫ» (КРИТЕРИИ НАЧИСЛЕНИЯ БАЛЛОВ)
+        // ==========================================
+        function renderCriteriaTab() {
+            const listHtml = tournamentData.criteria.map((crit, index) => `
+                <div class="carbon-card rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono font-bold text-gray-500">#${index + 1}</span>
+                            <h4 class="font-extrabold text-white text-sm sm:text-base truncate">${escapeHtml(crit.name)}</h4>
+                            ${crit.isPenalty
+                                ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-neon-red/20 text-neon-red">Штраф</span>'
+                                : '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-neon-lime/20 text-neon-lime">Баллы</span>'}
+                        </div>
+                        <div class="text-xs text-gray-400 mt-1 font-mono">
+                            Шаг: <b class="text-white">±${crit.step}</b>
+                            ${!crit.isPenalty && crit.max > 0 ? ` • Лимит: <b class="text-neon-cyan">${crit.max}</b>` : ' • Без лимита'}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openEditCriterionModal('${crit.id}')" title="Редактировать" class="p-2.5 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-neon-cyan border border-white/10 active:scale-95 transition">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="confirmDeleteCriterion('${crit.id}')" title="Удалить" class="p-2.5 rounded-xl bg-carbon-800 hover:bg-neon-red/20 text-neon-red border border-white/10 active:scale-95 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            return `
+                <div class="tab-fade space-y-4">
+                    <div class="carbon-card rounded-3xl p-4 sm:p-5 border-neon-cyan/35">
+                        <h2 class="text-base font-black uppercase tracking-tight text-white mb-3 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-neon-cyan"></i> Новый пункт оценки
+                        </h2>
+                        <form onsubmit="handleAddCriterion(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">За что начисляются / снимаются баллы *</label>
+                                <input type="text" id="add-crit-name" required placeholder="Например: Скрытность / Бонусное задание"
+                                    class="w-full px-3.5 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-semibold focus:outline-none focus:border-neon-cyan" />
+                            </div>
+                            <div class="grid grid-cols-12 gap-2.5 items-end">
+                                <div class="col-span-4">
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Шаг (+/-)</label>
+                                    <input type="number" id="add-crit-step" value="5" min="1" max="1000" required
+                                        class="w-full px-3 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold text-center focus:outline-none focus:border-neon-cyan" />
+                                </div>
+                                <div class="col-span-4">
+                                    <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Макс (0 = ∞)</label>
+                                    <input type="number" id="add-crit-max" value="30" min="0" max="10000"
+                                        class="w-full px-3 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold text-center focus:outline-none focus:border-neon-cyan" />
+                                </div>
+                                <div class="col-span-4">
+                                    <label class="flex items-center justify-center gap-2 h-[46px] px-2 rounded-xl bg-carbon-950 border border-white/15 cursor-pointer select-none">
+                                        <input type="checkbox" id="add-crit-penalty" class="w-4 h-4 accent-neon-red" />
+                                        <span class="text-xs font-extrabold text-neon-red">Штраф</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3.5 rounded-2xl bg-neon-cyan hover:bg-cyan-300 text-carbon-950 font-black text-sm shadow-lg shadow-neon-cyan/20 active:scale-95 transition">
+                                + Добавить пункт оценки
+                            </button>
+                        </form>
+                    </div>
+
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400 px-1">Активные пункты (${tournamentData.criteria.length})</h3>
+                    <div class="space-y-2.5">
+                        ${tournamentData.criteria.length > 0 ? listHtml : '<div class="carbon-card rounded-2xl p-6 text-center text-gray-500 text-sm">Нет пунктов оценки</div>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleAddCriterion(e) {
+            e.preventDefault();
+            if (!uiState.isJudge) return;
+            const name = document.getElementById('add-crit-name').value.trim();
+            const step = Math.max(1, parseInt(document.getElementById('add-crit-step').value) || 1);
+            const max = Math.max(0, parseInt(document.getElementById('add-crit-max').value) || 0);
+            const isPenalty = document.getElementById('add-crit-penalty').checked;
+            if (!name) return;
+
+            tournamentData.criteria.push({
+                id: uid('crit'),
+                name,
+                step,
+                max: isPenalty ? 0 : max,
+                isPenalty
+            });
+            commitTournamentChanges(true);
+            showToast(`Пункт «${name}» добавлен`, 'success');
+            renderApp();
+        }
+
+        function openEditCriterionModal(critId) {
+            const crit = tournamentData.criteria.find(c => c.id === critId);
+            if (!crit) return;
+
+            openModal('Редактировать пункт', `
+                <form onsubmit="submitEditCriterion(event, '${crit.id}')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">Название пункта *</label>
+                        <input type="text" id="edit-crit-name" required value="${escapeHtml(crit.name)}"
+                            class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-semibold focus:outline-none focus:border-neon-cyan" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">Шаг (+/-)</label>
+                            <input type="number" id="edit-crit-step" min="1" value="${crit.step}"
+                                class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">Макс. (0 = ∞)</label>
+                            <input type="number" id="edit-crit-max" min="0" value="${crit.max}"
+                                class="w-full px-4 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold" />
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2.5 p-3 rounded-xl bg-carbon-950 border border-white/10 cursor-pointer">
+                        <input type="checkbox" id="edit-crit-penalty" ${crit.isPenalty ? 'checked' : ''} class="w-4 h-4 accent-neon-red" />
+                        <span class="text-sm font-bold text-gray-200">Штрафной пункт (в минус)</span>
+                    </label>
+                    <div class="flex gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                        <button type="submit" class="flex-1 py-3 rounded-xl bg-neon-cyan text-carbon-950 font-extrabold text-sm">Сохранить</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEditCriterion(e, critId) {
+            e.preventDefault();
+            if (!uiState.isJudge) return;
+            const crit = tournamentData.criteria.find(c => c.id === critId);
+            if (!crit) return;
+
+            crit.name = document.getElementById('edit-crit-name').value.trim() || crit.name;
+            crit.step = Math.max(1, parseInt(document.getElementById('edit-crit-step').value) || 1);
+            crit.isPenalty = document.getElementById('edit-crit-penalty').checked;
+            crit.max = crit.isPenalty ? 0 : Math.max(0, parseInt(document.getElementById('edit-crit-max').value) || 0);
+
+            commitTournamentChanges(true);
+            closeModal();
+            showToast('Пункт обновлён', 'success');
+            renderApp();
+        }
+
+        function confirmDeleteCriterion(critId) {
+            const crit = tournamentData.criteria.find(c => c.id === critId);
+            if (!crit) return;
+
+            openModal('Удалить пункт?', `
+                <p class="text-sm text-gray-300 mb-5">Удалить пункт <b class="text-white">«${escapeHtml(crit.name)}»</b>? Его баллы перестанут учитываться в общей сумме.</p>
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                    <button onclick="deleteCriterion('${crit.id}')" class="flex-1 py-3 rounded-xl bg-neon-red text-white font-extrabold text-sm">Удалить</button>
+                </div>
+            `);
+        }
+
+        function deleteCriterion(critId) {
+            if (!uiState.isJudge) return;
+            tournamentData.criteria = tournamentData.criteria.filter(c => c.id !== critId);
+            commitTournamentChanges(true);
+            closeModal();
+            showToast('Пункт удалён', 'danger');
+            renderApp();
+        }
+
+        // ==========================================
+        // 12. ВКЛАДКА «ИТОГИ» (ПЬЕДЕСТАЛ ПРИЗОВЫХ МЕСТ)
+        // ==========================================
+        function renderPodiumTab() {
+            const board = getLeaderboard();
+
+            if (board.length === 0) {
+                return `
+                    <div class="tab-fade carbon-card rounded-3xl p-8 text-center mt-4">
+                        <h2 class="text-lg font-black uppercase text-white mb-2">Нет результатов</h2>
+                        <p class="text-sm text-gray-400">Ожидаем регистрации участников и результатов 3 раундов.</p>
+                    </div>
+                `;
+            }
+
+            const top3 = board.slice(0, 3);
+            const others = board.slice(3);
+
+            const renderPlaceCard = (car, place) => {
+                if (!car) return '';
+                const config = {
+                    1: {
+                        wrapper: 'podium-gold order-1 sm:order-2 sm:-translate-y-2',
+                        badge: 'bg-yellow-400 text-carbon-950',
+                        title: '1 МЕСТО • ЗОЛОТО',
+                        scoreColor: 'text-yellow-400',
+                        icon: 'crown'
+                    },
+                    2: {
+                        wrapper: 'podium-silver order-2 sm:order-1',
+                        badge: 'bg-slate-300 text-carbon-950',
+                        title: '2 МЕСТО • СЕРЕБРО',
+                        scoreColor: 'text-slate-200',
+                        icon: 'medal'
+                    },
+                    3: {
+                        wrapper: 'podium-bronze order-3 sm:order-3',
+                        badge: 'bg-amber-600 text-white',
+                        title: '3 МЕСТО • БРОНЗА',
+                        scoreColor: 'text-amber-500',
+                        icon: 'award'
+                    }
+                }[place];
+
+                return `
+                    <div class="${config.wrapper} rounded-3xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${config.badge} mb-2.5">
+                                <i data-lucide="${config.icon}" class="w-3.5 h-3.5"></i> ${config.title}
+                            </div>
+                            <h3 class="text-base sm:text-lg font-black text-white leading-snug mb-1.5">${escapeHtml(car.model)}</h3>
+                            <div class="inline-block px-2 py-0.5 rounded license-plate text-[11px] font-extrabold uppercase mb-3">
+                                ${escapeHtml(car.plate || 'Б/Н')}
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="grid grid-cols-3 gap-1 bg-carbon-950/75 p-2 rounded-xl border border-white/5 text-center mb-2.5">
+                                <div>
+                                    <div class="text-[9px] text-gray-400 font-bold">Р1</div>
+                                    <div class="font-mono font-bold text-xs text-gray-200">${car.r1}</div>
+                                </div>
+                                <div class="border-x border-white/10">
+                                    <div class="text-[9px] text-gray-400 font-bold">Р2</div>
+                                    <div class="font-mono font-bold text-xs text-gray-200">${car.r2}</div>
+                                </div>
+                                <div>
+                                    <div class="text-[9px] text-gray-400 font-bold">Р3</div>
+                                    <div class="font-mono font-bold text-xs text-gray-200">${car.r3}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline justify-between pt-1.5 border-t border-white/10">
+                                <span class="text-[10px] font-extrabold uppercase text-gray-400">Итого</span>
+                                <span class="font-mono font-black text-2xl ${config.scoreColor}">${car.total}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            };
+
+            const othersHtml = others.length > 0 ? `
+                <div class="carbon-card rounded-3xl overflow-hidden mt-4">
+                    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Остальные участники</span>
+                        <span class="text-[11px] font-mono text-gray-500">Всего: ${board.length}</span>
+                    </div>
+                    <div class="divide-y divide-white/5">
+                        ${others.map((car, i) => `
+                            <div class="p-3.5 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-7 h-7 rounded-lg bg-carbon-800 font-mono font-extrabold text-xs text-gray-400 flex items-center justify-center shrink-0">
+                                        ${i + 4}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-white text-sm truncate">${escapeHtml(car.model)}</div>
+                                        <div class="flex items-center gap-2 mt-0.5">
+                                            <span class="px-1.5 py-0.2 rounded license-plate text-[10px] font-bold uppercase">${escapeHtml(car.plate || 'Б/Н')}</span>
+                                            <span class="text-[11px] font-mono text-gray-400">Р1:${car.r1} • Р2:${car.r2} • Р3:${car.r3}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="px-3 py-1 rounded-xl bg-carbon-950 border border-white/10 font-mono font-black text-base text-white shrink-0">
+                                    ${car.total}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            return `
+                <div class="tab-fade space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-black uppercase italic text-white flex items-center gap-2">
+                                <i data-lucide="trophy" class="w-5 h-5 text-yellow-400"></i> Призовые места
+                            </h2>
+                            <p class="text-[11px] text-gray-400">${escapeHtml(tournamentData.eventName)} • Сумма за 3 раунда</p>
+                        </div>
+                        <button onclick="copyProtocolToClipboard()" class="px-4 py-2.5 rounded-2xl bg-neon-orange hover:bg-orange-500 text-white text-xs font-extrabold shadow-lg shadow-neon-orange/25 flex items-center gap-1.5 active:scale-95 transition">
+                            <i data-lucide="copy" class="w-4 h-4"></i> Скопировать протокол
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                        ${renderPlaceCard(top3[0], 1)}
+                        ${renderPlaceCard(top3[1], 2)}
+                        ${renderPlaceCard(top3[2], 3)}
+                    </div>
+
+                    ${othersHtml}
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 13. ВКЛАДКА «ОНЛАЙН / НАСТРОЙКИ» (ТОЛЬКО ДЛЯ СУДЬИ)
+        // ==========================================
+        function renderSettingsTab() {
+            const inviteLink = buildInviteUrl();
+
+            return `
+                <div class="tab-fade space-y-4">
+                    <!-- Блок 1: Подключение Firebase Realtime Database -->
+                    <div class="carbon-card rounded-3xl p-4 sm:p-5 border-neon-lime/35 space-y-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 class="text-base font-black uppercase tracking-tight text-white flex items-center gap-2">
+                                <i data-lucide="radio" class="w-5 h-5 text-neon-lime"></i> Онлайн-трансляция (Firebase)
+                            </h2>
+                            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white/10 text-gray-300">
+                                ${uiState.syncStatus === 'live' ? 'ПОДКЛЮЧЕНО' : 'НЕ ПОДКЛЮЧЕНО'}
+                            </span>
+                        </div>
+
+                        <form onsubmit="handleConnectFirebase(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">URL вашей базы Firebase Realtime Database</label>
+                                <input type="url" id="firebase-url-input" value="${escapeHtml(uiState.firebaseUrl)}" 
+                                    placeholder="https://palmiro-club-default-rtdb.firebaseio.com"
+                                    class="w-full px-3.5 py-3 rounded-xl bg-carbon-950 border border-white/15 text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-neon-lime" />
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-neon-lime hover:bg-lime-300 text-carbon-950 font-black text-xs sm:text-sm shadow-lg shadow-neon-lime/20 active:scale-95 transition">
+                                    Подключить и загрузить данные в облако
+                                </button>
+                                ${uiState.firebaseUrl ? `
+                                    <button type="button" onclick="disconnectFirebase()" class="px-3.5 py-3 rounded-xl bg-carbon-800 hover:bg-neon-red/20 text-neon-red border border-white/10 text-xs font-bold">
+                                        Откл.
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </form>
+
+                        <!-- Готовая ссылка-приглашение для игроков -->
+                        ${uiState.firebaseUrl ? `
+                            <div class="p-3.5 rounded-2xl bg-carbon-950 border border-neon-cyan/30 space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-neon-cyan flex items-center gap-1.5">
+                                        <i data-lucide="link" class="w-3.5 h-3.5"></i> Ссылка для участников (Зрителей)
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-gray-400">Кинь эту ссылку в чат игры: в неё уже вшит адрес твоей базы. Игроки откроют её и сразу увидят LIVE-табло без настроек.</p>
+                                <div class="flex gap-2">
+                                    <input type="text" readonly value="${escapeHtml(inviteLink)}" 
+                                        class="flex-1 px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-[11px] font-mono text-gray-300 select-all" />
+                                    <button onclick="copyInviteLink()" class="px-3.5 py-2 rounded-xl bg-neon-cyan text-carbon-950 font-extrabold text-xs shrink-0 active:scale-95 transition">
+                                        Копировать
+                                    </button>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Пошаговая инструкция -->
+                        <details class="rounded-2xl bg-carbon-950/70 border border-white/10 p-3.5">
+                            <summary class="text-xs font-extrabold text-gray-200 cursor-pointer select-none flex items-center justify-between">
+                                <span>Как за 2 минуты создать бесплатную базу Firebase?</span>
+                                <span class="text-neon-orange text-[11px]">Открыть инструкцию ▼</span>
+                            </summary>
+                            <ol class="mt-3 space-y-2 text-xs text-gray-300 list-decimal list-inside leading-relaxed">
+                                <li>Зайди на <b class="text-white">console.firebase.google.com</b> под своим Google-аккаунтом и нажми <b>«Create a project»</b> (назови, например, <i>palmiro-club</i>).</li>
+                                <li>В меню слева открой <b>Build → Realtime Database</b> и нажми <b>«Create Database»</b>.</li>
+                                <li>Выбери локацию и на шаге правил безопасности отметь <b>«Start in test mode»</b> (чтобы в Rules было <code class="text-neon-cyan">".read": true, ".write": true</code>).</li>
+                                <li>Скопируй ссылку базы сверху (вида <code class="text-neon-lime">https://...-default-rtdb.firebaseio.com</code>), вставь в поле выше и нажми <b>«Подключить»</b>!</li>
+                            </ol>
+                        </details>
+                    </div>
+
+                    <!-- Блок 2: Название этапа и смена ПИН-кода судьи -->
+                    <div class="carbon-card rounded-3xl p-4 sm:p-5 space-y-4">
+                        <h3 class="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+                            <i data-lucide="settings" class="w-4 h-4 text-neon-orange"></i> Настройки игры и доступа
+                        </h3>
+
+                        <form onsubmit="handleSaveGeneralSettings(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">Название игры / этапа</label>
+                                <input type="text" id="settings-event-name" required value="${escapeHtml(tournamentData.eventName)}"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-semibold focus:outline-none focus:border-neon-orange" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase text-gray-400 mb-1">ПИН-код судьи (по умолчанию 7777)</label>
+                                <input type="text" inputmode="numeric" id="settings-judge-pin" required value="${escapeHtml(tournamentData.judgePin)}"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/15 text-white text-sm font-mono font-bold focus:outline-none focus:border-neon-orange" />
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-carbon-800 hover:bg-carbon-700 border border-white/15 text-white font-extrabold text-xs sm:text-sm transition">
+                                Сохранить настройки
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Блок 3: Сброс баллов или сброс на шаблон -->
+                    <div class="carbon-card rounded-3xl p-4 sm:p-5 space-y-2.5">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-gray-400 mb-2">Сброс данных</h3>
+                        <button onclick="confirmResetScores()" class="w-full p-3 rounded-2xl bg-carbon-800 hover:bg-carbon-700 border border-white/10 text-left flex items-center justify-between">
+                            <div>
+                                <div class="text-xs sm:text-sm font-extrabold text-white">Обнулить баллы во всех 3 раундах</div>
+                                <div class="text-[11px] text-gray-400">Список машин и пунктов останется</div>
+                            </div>
+                            <i data-lucide="eraser" class="w-4 h-4 text-neon-orange"></i>
+                        </button>
+                        <button onclick="confirmResetTemplate()" class="w-full p-3 rounded-2xl bg-carbon-800 hover:bg-carbon-700 border border-white/10 text-left flex items-center justify-between">
+                            <div>
+                                <div class="text-xs sm:text-sm font-extrabold text-neon-cyan">Загрузить демо-шаблон автопряток</div>
+                                <div class="text-[11px] text-gray-400">Вернуть стартовые 4 машины и 4 пункта</div>
+                            </div>
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-neon-cyan"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleConnectFirebase(e) {
+            e.preventDefault();
+            const rawInput = document.getElementById('firebase-url-input').value;
+            const cleanUrl = normalizeFirebaseUrl(rawInput);
+
+            if (!cleanUrl || !cleanUrl.includes('firebaseio.com')) {
+                showToast('Укажите корректную ссылку вида https://...firebaseio.com', 'warn');
+                return;
+            }
+
+            uiState.firebaseUrl = cleanUrl;
+            localStorage.setItem(LOCAL_FB_URL_KEY, cleanUrl);
+            connectFirebaseStream();
+            pushDataToCloud(true);
+            renderApp();
+        }
+
+        function disconnectFirebase() {
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+            uiState.firebaseUrl = '';
+            uiState.syncStatus = 'local';
+            localStorage.removeItem(LOCAL_FB_URL_KEY);
+            showToast('Облако отключено. Включён локальный режим.', 'info');
+            renderApp();
+        }
+
+        function buildInviteUrl() {
+            if (!uiState.firebaseUrl) return window.location.href;
+            const baseUrl = window.location.origin + window.location.pathname;
+            return `${baseUrl}?db=${encodeURIComponent(uiState.firebaseUrl)}`;
+        }
+
+        function copyInviteLink() {
+            const link = buildInviteUrl();
+            copyTextSafe(link, 'Ссылка для игроков скопирована!');
+        }
+
+        function handleSaveGeneralSettings(e) {
+            e.preventDefault();
+            const newName = document.getElementById('settings-event-name').value.trim();
+            const newPin = document.getElementById('settings-judge-pin').value.trim();
+
+            if (newName) tournamentData.eventName = newName;
+            if (newPin) tournamentData.judgePin = newPin;
+
+            commitTournamentChanges(true);
+            showToast('Настройки сохранены', 'success');
+            renderApp();
+        }
+
+        function confirmResetScores() {
+            openModal('Обнулить баллы?', `
+                <p class="text-sm text-gray-300 mb-5">Все начисленные баллы во всех 3 раундах станут равны <b>0</b> (и обновятся у всех зрителей).</p>
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                    <button onclick="executeResetScores()" class="flex-1 py-3 rounded-xl bg-neon-orange text-white font-extrabold text-sm">Обнулить</button>
+                </div>
+            `);
+        }
+
+        function executeResetScores() {
+            tournamentData.cars.forEach(car => {
+                car.scores = { 1: {}, 2: {}, 3: {} };
+            });
+            commitTournamentChanges(true);
+            closeModal();
+            showToast('Баллы всех участников обнулены', 'warn');
+            renderApp();
+        }
+
+        function confirmResetTemplate() {
+            openModal('Загрузить демо-шаблон?', `
+                <p class="text-sm text-gray-300 mb-5">Текущий список машин и пунктов будет заменён шаблоном автопряток PALMIRO CLUB.</p>
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                    <button onclick="executeResetTemplate()" class="flex-1 py-3 rounded-xl bg-neon-cyan text-carbon-950 font-extrabold text-sm">Загрузить</button>
+                </div>
+            `);
+        }
+
+        function executeResetTemplate() {
+            const keepPin = tournamentData.judgePin || '7777';
+            tournamentData = JSON.parse(JSON.stringify(DEFAULT_TOURNAMENT_DATA));
+            tournamentData.judgePin = keepPin;
+            uiState.selectedCarId = tournamentData.cars[0].id;
+            commitTournamentChanges(true);
+            closeModal();
+            showToast('Шаблон загружен', 'info');
+            renderApp();
+        }
+
+        // ==========================================
+        // 14. ЭКСПОРТ ПРОТОКОЛА И БЕЗОПАСНОЕ КОПИРОВАНИЕ
+        // ==========================================
+        function copyTextSafe(text, successMsg) {
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            tempArea.style.position = 'fixed';
+            tempArea.style.opacity = '0';
+            document.body.appendChild(tempArea);
+            tempArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('Не удалось скопировать текст', 'danger');
+            }
+
+            document.body.removeChild(tempArea);
+        }
+
+        function copyProtocolToClipboard() {
+            const board = getLeaderboard();
+            if (board.length === 0) {
+                showToast('Нет участников для протокола', 'warn');
+                return;
+            }
+
+            const medals = ['🥇 1 МЕСТО:', '🥈 2 МЕСТО:', '🥉 3 МЕСТО:'];
+            let report = `🏁 PALMIRO CLUB — ИТОГИ ЗАЕЗДА\n`;
+            report += `📌 ${tournamentData.eventName}\n`;
+            report += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+
+            board.forEach((car, index) => {
+                const rankLabel = index < 3 ? medals[index] : `${index + 1}.`;
+                report += `${rankLabel} ${car.model} [${car.plate}] — ${car.total} б.\n`;
+                report += `   (Раунд 1: ${car.r1} | Раунд 2: ${car.r2} | Раунд 3: ${car.r3})\n`;
+            });
+
+            report += `━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+            report += `Судейский пульт PALMIRO CLUB`;
+
+            copyTextSafe(report, 'Протокол PALMIRO CLUB скопирован!');
+        }
+
+        // ==========================================
+        // 15. ЗАПУСК ПРИЛОЖЕНИЯ
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initEnvironment();
+            renderApp();
+            if (uiState.firebaseUrl) {
+                connectFirebaseStream();
+            }
+        });
+    </script>
+</body>
+</html>
