@@ -15,31 +15,37 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        carbon: {
-                            950: '#050507',
-                            900: '#0d0e12',
-                            800: '#14161d',
-                            700: '#1f232e',
-                        },
-                        neon: {
-                            orange: '#ff4d00',
-                            amber: '#ff9500',
-                            cyan: '#00f0ff',
-                            lime: '#a3e635',
-                            red: '#ff2a55'
+        try {
+            if (window.tailwind) {
+                tailwind.config = {
+                    darkMode: 'class',
+                    theme: {
+                        extend: {
+                            fontFamily: {
+                                sans: ['Inter', 'sans-serif'],
+                                mono: ['JetBrains Mono', 'monospace'],
+                            },
+                            colors: {
+                                carbon: {
+                                    950: '#050507',
+                                    900: '#0d0e12',
+                                    800: '#14161d',
+                                    700: '#1f232e',
+                                },
+                                neon: {
+                                    orange: '#ff4d00',
+                                    amber: '#ff9500',
+                                    cyan: '#00f0ff',
+                                    lime: '#a3e635',
+                                    red: '#ff2a55'
+                                }
+                            }
                         }
                     }
-                }
+                };
             }
+        } catch (e) {
+            console.warn('Tailwind config init warning:', e);
         }
     </script>
     <style>
@@ -163,6 +169,9 @@
         <!-- Заполняется через JS -->
     </nav>
 
+    <!-- Закреплённый LIVE-таймер для зрителей (отображается на всех вкладках при активном таймере) -->
+    <div id="viewer-timer-host" class="max-w-3xl w-full mx-auto px-3.5"></div>
+
     <!-- Основная рабочая область -->
     <main id="app-content" class="flex-1 max-w-3xl w-full mx-auto px-3.5 pt-3.5">
         <!-- Контент рендерится динамически -->
@@ -193,9 +202,43 @@
         const LOCAL_DATA_KEY = 'palmiro_club_data_v3';
         const LOCAL_FB_URL_KEY = 'palmiro_club_firebase_url_v3';
 
+        const TIMER_PRESETS = {
+            hide: {
+                mode: 'hide',
+                durationSec: 600, // 10 минут
+                label: 'Время спрятаться',
+                shortTitle: '10 мин',
+                subTitle: 'Прятки',
+                accent: 'cyan'
+            },
+            extra: {
+                mode: 'extra',
+                durationSec: 300, // 5 минут
+                label: 'Доп. время (вне зоны)',
+                shortTitle: '+5 мин',
+                subTitle: 'Вне зоны',
+                accent: 'amber'
+            },
+            search: {
+                mode: 'search',
+                durationSec: 3600, // 60 минут
+                label: 'Раунд • Поиск участников',
+                shortTitle: '60 мин',
+                subTitle: 'Раунд поиска',
+                accent: 'orange'
+            }
+        };
+
         const DEFAULT_TOURNAMENT_DATA = {
             judgePin: '7777',
             eventName: 'Автопрятки • Сезон PALMIROCLUB',
+            timer: {
+                active: false,
+                mode: null,
+                label: '',
+                durationSec: 0,
+                endTime: 0
+            },
             criteria: [
                 { id: 'crit_1', name: 'Скрытность и время в укрытии', step: 5, max: 40, isPenalty: false, roleTarget: 'hider' },
                 { id: 'crit_2', name: 'Уход от погони / Манёвры', step: 5, max: 35, isPenalty: false, roleTarget: 'hider' },
@@ -252,7 +295,7 @@
             ]
         };
 
-        // При каждом открытии или перезагрузке страницы приложение всегда стартует в режиме Зрителя
+        // При каждом открытии или перезагрузке страницы приложение стартует в режиме Зрителя
         let uiState = {
             isJudge: false,
             activeTab: 'board', // 'board' | 'cars' | 'criteria' | 'podium' | 'settings'
@@ -268,6 +311,7 @@
         let tournamentData = loadLocalData();
         let eventSource = null;
         let syncPushTimer = null;
+        let timerIntervalId = null;
 
         // ==========================================
         // 2. УТИЛИТЫ, БЕЗОПАСНОСТЬ И МОДАЛЬНЫЕ ОКНА
@@ -297,35 +341,39 @@
         }
 
         function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
+            try {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
 
-            const styles = {
-                success: 'bg-carbon-800 border-neon-lime/50 text-white',
-                info: 'bg-carbon-800 border-neon-cyan/50 text-white',
-                warn: 'bg-carbon-800 border-neon-amber/50 text-white',
-                danger: 'bg-carbon-800 border-neon-red/50 text-white'
-            };
-            const iconMap = {
-                success: { name: 'check-circle-2', color: 'text-neon-lime' },
-                info: { name: 'info', color: 'text-neon-cyan' },
-                warn: { name: 'alert-circle', color: 'text-neon-amber' },
-                danger: { name: 'alert-triangle', color: 'text-neon-red' }
-            };
+                const styles = {
+                    success: 'bg-carbon-800 border-neon-lime/50 text-white',
+                    info: 'bg-carbon-800 border-neon-cyan/50 text-white',
+                    warn: 'bg-carbon-800 border-neon-amber/50 text-white',
+                    danger: 'bg-carbon-800 border-neon-red/50 text-white'
+                };
+                const iconMap = {
+                    success: { name: 'check-circle-2', color: 'text-neon-lime' },
+                    info: { name: 'info', color: 'text-neon-cyan' },
+                    warn: { name: 'alert-circle', color: 'text-neon-amber' },
+                    danger: { name: 'alert-triangle', color: 'text-neon-red' }
+                };
 
-            const iconCfg = iconMap[type] || iconMap.info;
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-bold transition-all duration-300 ${styles[type] || styles.info}`;
-            toast.innerHTML = `<i data-lucide="${iconCfg.name}" class="w-4 h-4 shrink-0 ${iconCfg.color}"></i><span>${escapeHtml(message)}</span>`;
+                const iconCfg = iconMap[type] || iconMap.info;
+                const toast = document.createElement('div');
+                toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-bold transition-all duration-300 ${styles[type] || styles.info}`;
+                toast.innerHTML = `<i data-lucide="${iconCfg.name}" class="w-4 h-4 shrink-0 ${iconCfg.color}"></i><span>${escapeHtml(message)}</span>`;
 
-            container.appendChild(toast);
-            safeLucideRefresh();
+                container.appendChild(toast);
+                safeLucideRefresh();
 
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-8px)';
-                setTimeout(() => toast.remove(), 280);
-            }, 2600);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-8px)';
+                    setTimeout(() => toast.remove(), 280);
+                }, 2600);
+            } catch (e) {
+                console.warn('Toast error:', e);
+            }
         }
 
         function openModal(title, bodyHtml) {
@@ -345,21 +393,28 @@
             if (backdrop) backdrop.classList.add('hidden');
         }
 
-        document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {
-            if (e.target && e.target.id === 'modal-backdrop') {
-                closeModal();
-            }
-        });
-
         // ==========================================
         // 3. ИНИЦИАЛИЗАЦИЯ ОКРУЖЕНИЯ И ХРАНИЛИЩА
         // ==========================================
         function initEnvironment() {
             try {
+                const backdrop = document.getElementById('modal-backdrop');
+                if (backdrop) {
+                    backdrop.addEventListener('click', (e) => {
+                        if (e.target && e.target.id === 'modal-backdrop') {
+                            closeModal();
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn('Modal listener warning:', e);
+            }
+
+            try {
                 if (window.Telegram && window.Telegram.WebApp) {
                     const tg = window.Telegram.WebApp;
-                    tg.ready();
-                    tg.expand();
+                    if (typeof tg.ready === 'function') tg.ready();
+                    if (typeof tg.expand === 'function') tg.expand();
                     if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#050507');
                     if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#050507');
                 }
@@ -374,7 +429,7 @@
                     const cleaned = normalizeFirebaseUrl(dbParam);
                     if (cleaned) {
                         uiState.firebaseUrl = cleaned;
-                        localStorage.setItem(LOCAL_FB_URL_KEY, cleaned);
+                        try { localStorage.setItem(LOCAL_FB_URL_KEY, cleaned); } catch (err) {}
                     }
                 } else {
                     const savedUrl = localStorage.getItem(LOCAL_FB_URL_KEY);
@@ -383,7 +438,7 @@
                     }
                 }
             } catch (e) {
-                console.warn('URL parse warning:', e);
+                console.warn('URL/localStorage parse warning:', e);
             }
 
             if (tournamentData.cars.length > 0 && !uiState.selectedCarId) {
@@ -417,17 +472,19 @@
         }
 
         function normalizeTournamentStructure(rawObj) {
+            const safeObj = (rawObj && typeof rawObj === 'object') ? rawObj : {};
             const roundRoles = { 1: {}, 2: {}, 3: {} };
-            if (rawObj.roundRoles && typeof rawObj.roundRoles === 'object') {
+            if (safeObj.roundRoles && typeof safeObj.roundRoles === 'object') {
                 [1, 2, 3].forEach(r => {
-                    if (rawObj.roundRoles[r] && typeof rawObj.roundRoles[r] === 'object') {
-                        roundRoles[r] = { ...rawObj.roundRoles[r] };
+                    if (safeObj.roundRoles[r] && typeof safeObj.roundRoles[r] === 'object') {
+                        roundRoles[r] = { ...safeObj.roundRoles[r] };
                     }
                 });
             }
 
-            const cars = Array.isArray(rawObj.cars) ? rawObj.cars : [];
+            const cars = Array.isArray(safeObj.cars) ? safeObj.cars : [];
             cars.forEach(car => {
+                if (!car || typeof car !== 'object') return;
                 if (!car.scores || typeof car.scores !== 'object') {
                     car.scores = { 1: {}, 2: {}, 3: {} };
                 }
@@ -439,18 +496,31 @@
                 });
             });
 
-            const criteria = Array.isArray(rawObj.criteria) ? rawObj.criteria.map(c => ({
-                id: c.id || uid('crit'),
-                name: c.name || 'Критерий',
-                step: Math.max(1, Number(c.step) || 5),
-                max: Math.max(0, Number(c.max) || 0),
-                isPenalty: Boolean(c.isPenalty),
-                roleTarget: (c.roleTarget === 'seeker' || c.roleTarget === 'hider') ? c.roleTarget : 'all'
+            const criteria = Array.isArray(safeObj.criteria) ? safeObj.criteria.map(c => ({
+                id: (c && c.id) ? c.id : uid('crit'),
+                name: (c && c.name) ? c.name : 'Критерий',
+                step: Math.max(1, Number(c && c.step) || 5),
+                max: Math.max(0, Number(c && c.max) || 0),
+                isPenalty: Boolean(c && c.isPenalty),
+                roleTarget: (c && (c.roleTarget === 'seeker' || c.roleTarget === 'hider')) ? c.roleTarget : 'all'
             })) : [];
 
+            const rawTimer = (safeObj.timer && typeof safeObj.timer === 'object') ? safeObj.timer : {};
+            const validModes = ['hide', 'extra', 'search'];
+            const parsedEndTime = Number(rawTimer.endTime);
+            const isValidEndTime = !isNaN(parsedEndTime) && parsedEndTime > 0;
+            const timer = {
+                active: Boolean(rawTimer.active) && isValidEndTime,
+                mode: validModes.includes(rawTimer.mode) ? rawTimer.mode : null,
+                label: typeof rawTimer.label === 'string' ? rawTimer.label : '',
+                durationSec: Math.max(0, Number(rawTimer.durationSec) || 0),
+                endTime: isValidEndTime ? parsedEndTime : 0
+            };
+
             return {
-                judgePin: rawObj.judgePin || '7777',
-                eventName: rawObj.eventName || 'Автопрятки • Сезон PALMIROCLUB',
+                judgePin: safeObj.judgePin || '7777',
+                eventName: safeObj.eventName || 'Автопрятки • Сезон PALMIROCLUB',
+                timer,
                 criteria,
                 roundRoles,
                 cars
@@ -466,11 +536,350 @@
         }
 
         // ==========================================
+        // 3.5. УПРАВЛЕНИЕ СИНХРОНИЗИРУЕМЫМ ТАЙМЕРОМ
+        // ==========================================
+        function startGameTimer(presetKey) {
+            if (!uiState.isJudge) return;
+            const preset = TIMER_PRESETS[presetKey];
+            if (!preset) return;
+
+            const now = Date.now();
+            tournamentData.timer = {
+                active: true,
+                mode: preset.mode,
+                label: preset.label,
+                durationSec: preset.durationSec,
+                endTime: now + preset.durationSec * 1000
+            };
+
+            commitTournamentChanges(true);
+            showToast(`Таймер запущен: ${preset.label} (${preset.shortTitle})`, 'success');
+            renderApp();
+        }
+
+        function stopGameTimer() {
+            if (!uiState.isJudge) return;
+            tournamentData.timer = {
+                active: false,
+                mode: null,
+                label: '',
+                durationSec: 0,
+                endTime: 0
+            };
+
+            commitTournamentChanges(true);
+            showToast('Таймер выключен', 'info');
+            renderApp();
+        }
+
+        function getTimerSnapshot() {
+            const t = (tournamentData && tournamentData.timer) ? tournamentData.timer : {};
+            if (!t.active || !t.endTime) {
+                return {
+                    active: false,
+                    mode: null,
+                    label: '',
+                    durationSec: 0,
+                    remainingSec: 0,
+                    isExpired: false,
+                    isUrgent: false,
+                    progressPct: 0,
+                    formatted: '00:00'
+                };
+            }
+
+            const diffMs = Number(t.endTime) - Date.now();
+            const remainingSec = Math.max(0, Math.ceil(diffMs / 1000));
+            const isExpired = diffMs <= 0;
+            const isUrgent = !isExpired && remainingSec < 60;
+            const totalSec = Math.max(1, Number(t.durationSec) || 1);
+            const progressPct = isExpired ? 0 : Math.min(100, Math.max(0, (remainingSec / totalSec) * 100));
+
+            const mins = Math.floor(remainingSec / 60);
+            const secs = remainingSec % 60;
+            const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            return {
+                active: true,
+                mode: t.mode,
+                label: t.label || 'Таймер раунда',
+                durationSec: totalSec,
+                remainingSec,
+                isExpired,
+                isUrgent,
+                progressPct,
+                formatted
+            };
+        }
+
+        function getTimerTheme(mode, isExpired, isUrgent) {
+            if (isExpired) {
+                return {
+                    border: 'border-neon-red/85',
+                    bg: 'from-neon-red/30 via-carbon-900 to-carbon-950',
+                    badgeBg: 'bg-neon-red text-white',
+                    textColor: 'text-neon-red',
+                    barColor: 'bg-neon-red',
+                    icon: 'alarm-clock-off'
+                };
+            }
+            if (isUrgent) {
+                return {
+                    border: 'border-neon-red/65',
+                    bg: 'from-neon-red/20 via-carbon-900 to-carbon-950',
+                    badgeBg: 'bg-neon-red text-white',
+                    textColor: 'text-neon-red',
+                    barColor: 'bg-neon-red',
+                    icon: 'flame'
+                };
+            }
+            if (mode === 'hide') {
+                return {
+                    border: 'border-neon-cyan/55',
+                    bg: 'from-neon-cyan/18 via-carbon-900 to-carbon-950',
+                    badgeBg: 'bg-neon-cyan text-carbon-950',
+                    textColor: 'text-neon-cyan',
+                    barColor: 'bg-neon-cyan',
+                    icon: 'eye-off'
+                };
+            }
+            if (mode === 'extra') {
+                return {
+                    border: 'border-neon-amber/60',
+                    bg: 'from-neon-amber/20 via-carbon-900 to-carbon-950',
+                    badgeBg: 'bg-neon-amber text-carbon-950',
+                    textColor: 'text-neon-amber',
+                    barColor: 'bg-neon-amber',
+                    icon: 'clock-alert'
+                };
+            }
+            return {
+                border: 'border-neon-orange/60',
+                bg: 'from-neon-orange/20 via-carbon-900 to-carbon-950',
+                badgeBg: 'bg-neon-orange text-white',
+                textColor: 'text-neon-orange',
+                barColor: 'bg-neon-orange',
+                icon: 'radar'
+            };
+        }
+
+        function renderViewerTimerBanner() {
+            const host = document.getElementById('viewer-timer-host');
+            if (!host) return;
+
+            const snap = getTimerSnapshot();
+            if (uiState.isJudge || !snap.active) {
+                host.innerHTML = '';
+                return;
+            }
+
+            const theme = getTimerTheme(snap.mode, snap.isExpired, snap.isUrgent);
+
+            host.innerHTML = `
+                <div id="viewer-timer-card" class="mt-3 rounded-3xl p-4 bg-gradient-to-br ${theme.bg} border ${theme.border} shadow-2xl relative overflow-hidden">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${theme.badgeBg} mb-1.5">
+                                <i data-lucide="${theme.icon}" class="w-3 h-3"></i>
+                                <span>${snap.isExpired ? 'ВРЕМЯ ВЫШЛО!' : (snap.isUrgent ? 'МЕНЕЕ МИНУТЫ • LIVE' : 'ТАЙМЕР ЭТАПА • LIVE')}</span>
+                            </div>
+                            <div id="viewer-timer-label" class="text-sm sm:text-base font-black text-white leading-tight truncate">
+                                ${escapeHtml(snap.label)}
+                            </div>
+                            <div id="viewer-timer-sub" class="text-[11px] font-semibold mt-0.5 ${snap.isExpired ? 'text-neon-red font-extrabold' : 'text-gray-400'}">
+                                ${snap.isExpired ? 'Время этапа окончено • Ожидайте команд судьи' : 'Обратный отсчёт в реальном времени'}
+                            </div>
+                        </div>
+
+                        <div class="text-right shrink-0 px-3.5 py-2 rounded-2xl bg-carbon-950/90 border border-white/10">
+                            <div id="viewer-timer-digits" class="font-mono font-black text-3xl sm:text-4xl leading-none tracking-tight ${theme.textColor} ${snap.isExpired ? 'animate-pulse' : ''}">
+                                ${snap.formatted}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 w-full h-2 rounded-full bg-carbon-950 overflow-hidden border border-white/5">
+                        <div id="viewer-timer-bar" class="h-full ${theme.barColor} transition-all duration-300" style="width: ${snap.progressPct}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderJudgeTimerPanel() {
+            const snap = getTimerSnapshot();
+            const theme = getTimerTheme(snap.mode, snap.isExpired, snap.isUrgent);
+
+            const activeDisplayHtml = snap.active ? `
+                <div id="judge-timer-display" class="rounded-2xl p-3.5 bg-gradient-to-br ${theme.bg} border ${theme.border} space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full ${snap.isExpired ? 'bg-neon-red animate-ping' : 'bg-neon-lime animate-pulse'}"></span>
+                                <span class="text-[10px] font-black uppercase tracking-wider ${theme.textColor}">
+                                    ${snap.isExpired ? 'ВРЕМЯ ВЫШЛО!' : 'ВИДНО ЗРИТЕЛЯМ • ИДЁТ ОТСЧЁТ'}
+                                </span>
+                            </div>
+                            <div class="text-sm sm:text-base font-black text-white truncate mt-0.5">
+                                ${escapeHtml(snap.label)}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div class="px-3 py-1.5 rounded-xl bg-carbon-950 border border-white/15">
+                                <span id="judge-timer-digits" class="font-mono font-black text-2xl sm:text-3xl ${theme.textColor} ${snap.isExpired ? 'animate-pulse' : ''}">
+                                    ${snap.formatted}
+                                </span>
+                            </div>
+                            <button onclick="stopGameTimer()" title="Выключить таймер"
+                                class="h-11 px-3 rounded-xl bg-neon-red/20 hover:bg-neon-red/35 text-neon-red border border-neon-red/50 font-extrabold text-xs flex items-center gap-1.5 active:scale-95 transition">
+                                <i data-lucide="power-off" class="w-4 h-4"></i>
+                                <span>Выкл.</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="w-full h-1.5 rounded-full bg-carbon-950 overflow-hidden">
+                        <div id="judge-timer-bar" class="h-full ${theme.barColor} transition-all duration-300" style="width: ${snap.progressPct}%"></div>
+                    </div>
+                </div>
+            ` : `
+                <div class="rounded-2xl px-3.5 py-2.5 bg-carbon-950/75 border border-white/10 flex items-center justify-between text-xs text-gray-400">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="timer-off" class="w-4 h-4 text-gray-500"></i>
+                        <span>Таймер сейчас выключен (скрыт у зрителей)</span>
+                    </span>
+                    <span class="font-mono text-[11px] text-gray-500">00:00</span>
+                </div>
+            `;
+
+            const isHideActive = snap.active && snap.mode === 'hide';
+            const isExtraActive = snap.active && snap.mode === 'extra';
+            const isSearchActive = snap.active && snap.mode === 'search';
+
+            return `
+                <div class="carbon-card rounded-3xl p-3.5 sm:p-4 border-white/15 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="timer" class="w-4 h-4 text-neon-orange"></i>
+                            <span class="text-xs font-black uppercase tracking-wider text-white">Управление таймером раунда</span>
+                        </div>
+                        <button onclick="stopGameTimer()" ${!snap.active ? 'disabled' : ''}
+                            class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg border transition flex items-center gap-1 ${
+                                snap.active
+                                ? 'bg-neon-red/15 border-neon-red/40 text-neon-red hover:bg-neon-red/25 active:scale-95'
+                                : 'bg-carbon-900 border-white/5 text-gray-600 cursor-not-allowed'
+                            }">
+                            <i data-lucide="power-off" class="w-3 h-3"></i> Выключить таймер
+                        </button>
+                    </div>
+
+                    ${activeDisplayHtml}
+
+                    <!-- 3 кнопки запуска таймеров -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <!-- 1. 10 минут • Прятки -->
+                        <button onclick="startGameTimer('hide')"
+                            class="p-2.5 rounded-2xl border text-left transition active:scale-95 flex flex-col justify-between ${
+                                isHideActive
+                                ? 'bg-neon-cyan/20 border-neon-cyan text-white shadow-md shadow-neon-cyan/15'
+                                : 'bg-carbon-900 hover:bg-carbon-800 border-white/10 text-gray-200'
+                            }">
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="font-mono font-black text-sm sm:text-base text-neon-cyan">10 мин</span>
+                                <i data-lucide="eye-off" class="w-3.5 h-3.5 text-neon-cyan shrink-0"></i>
+                            </div>
+                            <span class="text-[11px] font-extrabold leading-tight text-white">Прятки</span>
+                            <span class="text-[9px] text-gray-400 mt-0.5 leading-tight">Время спрятаться</span>
+                        </button>
+
+                        <!-- 2. +5 минут • Вне зоны -->
+                        <button onclick="startGameTimer('extra')"
+                            class="p-2.5 rounded-2xl border text-left transition active:scale-95 flex flex-col justify-between ${
+                                isExtraActive
+                                ? 'bg-neon-amber/20 border-neon-amber text-white shadow-md shadow-neon-amber/15'
+                                : 'bg-carbon-900 hover:bg-carbon-800 border-white/10 text-gray-200'
+                            }">
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="font-mono font-black text-sm sm:text-base text-neon-amber">+5 мин</span>
+                                <i data-lucide="clock-alert" class="w-3.5 h-3.5 text-neon-amber shrink-0"></i>
+                            </div>
+                            <span class="text-[11px] font-extrabold leading-tight text-white">Вне зоны</span>
+                            <span class="text-[9px] text-gray-400 mt-0.5 leading-tight">Доп. время</span>
+                        </button>
+
+                        <!-- 3. 60 минут • Раунд поиска -->
+                        <button onclick="startGameTimer('search')"
+                            class="p-2.5 rounded-2xl border text-left transition active:scale-95 flex flex-col justify-between ${
+                                isSearchActive
+                                ? 'bg-neon-orange/25 border-neon-orange text-white shadow-md shadow-neon-orange/20'
+                                : 'bg-carbon-900 hover:bg-carbon-800 border-white/10 text-gray-200'
+                            }">
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="font-mono font-black text-sm sm:text-base text-neon-orange">60 мин</span>
+                                <i data-lucide="radar" class="w-3.5 h-3.5 text-neon-orange shrink-0"></i>
+                            </div>
+                            <span class="text-[11px] font-extrabold leading-tight text-white">Раунд поиска</span>
+                            <span class="text-[9px] text-gray-400 mt-0.5 leading-tight">Поиск участников</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startTimerTicker() {
+            if (timerIntervalId) clearInterval(timerIntervalId);
+            const initialSnap = getTimerSnapshot();
+            let prevPhaseKey = `${initialSnap.active}_${initialSnap.isUrgent}_${initialSnap.isExpired}`;
+
+            timerIntervalId = setInterval(() => {
+                try {
+                    const snap = getTimerSnapshot();
+                    const currentPhaseKey = `${snap.active}_${snap.isUrgent}_${snap.isExpired}`;
+
+                    if (!snap.active) {
+                        prevPhaseKey = currentPhaseKey;
+                        return;
+                    }
+
+                    if (currentPhaseKey !== prevPhaseKey) {
+                        prevPhaseKey = currentPhaseKey;
+                        if (uiState.isJudge) {
+                            renderApp();
+                        } else {
+                            renderViewerTimerBanner();
+                            safeLucideRefresh();
+                        }
+                        return;
+                    }
+
+                    const judgeDigits = document.getElementById('judge-timer-digits');
+                    const judgeBar = document.getElementById('judge-timer-bar');
+                    if (judgeDigits && judgeDigits.textContent !== snap.formatted) {
+                        judgeDigits.textContent = snap.formatted;
+                    }
+                    if (judgeBar) {
+                        judgeBar.style.width = `${snap.progressPct}%`;
+                    }
+
+                    const viewerDigits = document.getElementById('viewer-timer-digits');
+                    const viewerBar = document.getElementById('viewer-timer-bar');
+                    if (viewerDigits && viewerDigits.textContent !== snap.formatted) {
+                        viewerDigits.textContent = snap.formatted;
+                    }
+                    if (viewerBar) {
+                        viewerBar.style.width = `${snap.progressPct}%`;
+                    }
+                } catch (err) {
+                    console.warn('Timer tick warning:', err);
+                }
+            }, 250);
+        }
+
+        // ==========================================
         // 4. УПРАВЛЕНИЕ РОЛЬЮ ДОСТУПА (СУДЬЯ / ЗРИТЕЛЬ)
         // ==========================================
         function handleRoleButtonClick() {
             if (uiState.isJudge) {
-                // Выход в режим зрителя (LIVE Табло)
                 uiState.isJudge = false;
                 if (['cars', 'criteria', 'settings'].includes(uiState.activeTab)) {
                     uiState.activeTab = 'board';
@@ -478,10 +887,9 @@
                 showToast('Включён режим зрителя (LIVE Табло)', 'info');
                 renderApp();
             } else {
-                // Запрос ПИН-кода для входа в режим Судьи (без подсказок пароля)
                 openModal('Вход в режим Судьи', `
                     <form onsubmit="submitJudgeLogin(event)" class="space-y-4">
-                        <p class="text-xs text-gray-400">Введите ПИН-код судьи для управления баллами, ролями и списком участников.</p>
+                        <p class="text-xs text-gray-400">Введите ПИН-код судьи для управления таймером, баллами, ролями и списком участников.</p>
                         <div>
                             <label class="block text-xs font-bold uppercase text-gray-400 mb-1.5">ПИН-код судьи</label>
                             <input type="password" inputmode="numeric" autocomplete="off" id="login-judge-pin" required autofocus placeholder="••••"
@@ -609,29 +1017,44 @@
         }
 
         function renderApp() {
-            updateHeaderStatus();
-            renderNavigation();
+            try {
+                updateHeaderStatus();
+                renderNavigation();
+                renderViewerTimerBanner();
 
-            const contentEl = document.getElementById('app-content');
-            if (!contentEl) return;
+                const contentEl = document.getElementById('app-content');
+                if (!contentEl) return;
 
-            let html = '';
-            if (uiState.activeTab === 'board') {
-                html = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
-            } else if (uiState.activeTab === 'cars' && uiState.isJudge) {
-                html = renderCarsTab();
-            } else if (uiState.activeTab === 'criteria' && uiState.isJudge) {
-                html = renderCriteriaTab();
-            } else if (uiState.activeTab === 'podium') {
-                html = renderPodiumTab();
-            } else if (uiState.activeTab === 'settings' && uiState.isJudge) {
-                html = renderSettingsTab();
-            } else {
-                html = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
+                let html = '';
+                if (uiState.activeTab === 'board') {
+                    html = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
+                } else if (uiState.activeTab === 'cars' && uiState.isJudge) {
+                    html = renderCarsTab();
+                } else if (uiState.activeTab === 'criteria' && uiState.isJudge) {
+                    html = renderCriteriaTab();
+                } else if (uiState.activeTab === 'podium') {
+                    html = renderPodiumTab();
+                } else if (uiState.activeTab === 'settings' && uiState.isJudge) {
+                    html = renderSettingsTab();
+                } else {
+                    html = uiState.isJudge ? renderJudgePadTab() : renderViewerLiveBoardTab();
+                }
+
+                contentEl.innerHTML = html;
+                safeLucideRefresh();
+            } catch (err) {
+                console.error('Ошибка рендера интерфейса:', err);
+                const contentEl = document.getElementById('app-content');
+                if (contentEl) {
+                    contentEl.innerHTML = `
+                        <div class="carbon-card rounded-3xl p-6 text-center space-y-3">
+                            <div class="text-neon-red font-black uppercase text-sm">Ошибка отображения данных</div>
+                            <p class="text-xs text-gray-400">Попробуйте сбросить повреждённый кэш и загрузить стандартный шаблон.</p>
+                            <button onclick="executeResetTemplate()" class="px-4 py-2.5 rounded-xl bg-neon-orange text-white font-extrabold text-xs">Восстановить пульт</button>
+                        </div>
+                    `;
+                }
             }
-
-            contentEl.innerHTML = html;
-            safeLucideRefresh();
         }
 
         // ==========================================
@@ -725,6 +1148,9 @@
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
             if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
                 renderApp();
+            } else {
+                renderViewerTimerBanner();
+                safeLucideRefresh();
             }
         }
 
@@ -818,7 +1244,7 @@
         }
 
         function getRoundScore(car, roundNum) {
-            const roundObj = (car.scores && car.scores[roundNum]) ? car.scores[roundNum] : {};
+            const roundObj = (car && car.scores && car.scores[roundNum]) ? car.scores[roundNum] : {};
             let total = 0;
             tournamentData.criteria.forEach(crit => {
                 const v = Number(roundObj[crit.id]);
@@ -853,14 +1279,7 @@
             const roundFilter = uiState.activeRound;
             const roleFilter = uiState.roleFilter;
 
-            const bannerHtml = !uiState.firebaseUrl ? `
-                <div class="rounded-2xl bg-carbon-900/90 border border-white/10 p-3 flex items-center justify-between gap-2 text-xs text-gray-400">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="info" class="w-4 h-4 text-neon-cyan shrink-0"></i>
-                        <span>Режим просмотра. Для редактирования нажмите «Режим зрителя» в шапке и введите ПИН судьи.</span>
-                    </div>
-                </div>
-            ` : `
+            const bannerHtml = uiState.firebaseUrl ? `
                 <div class="rounded-2xl bg-neon-lime/10 border border-neon-lime/25 px-3.5 py-2.5 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 text-xs font-bold text-neon-lime">
                         <i data-lucide="radio" class="w-4 h-4 shrink-0"></i>
@@ -868,7 +1287,7 @@
                     </div>
                     <span class="text-[11px] font-mono text-gray-300 shrink-0">${cars.length} авто</span>
                 </div>
-            `;
+            ` : '';
 
             if (cars.length === 0) {
                 return `
@@ -1092,32 +1511,40 @@
         function renderJudgePadTab() {
             if (uiState.activeRound === 'all') uiState.activeRound = 1;
 
+            const timerPanelHtml = renderJudgeTimerPanel();
+
             if (tournamentData.cars.length === 0) {
                 return `
-                    <div class="tab-fade carbon-card rounded-3xl p-8 text-center mt-4">
-                        <div class="w-16 h-16 rounded-2xl bg-carbon-800 border border-white/10 flex items-center justify-center mx-auto mb-4 text-neon-orange">
-                            <i data-lucide="car" class="w-8 h-8"></i>
+                    <div class="tab-fade space-y-3.5">
+                        ${timerPanelHtml}
+                        <div class="carbon-card rounded-3xl p-8 text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-carbon-800 border border-white/10 flex items-center justify-center mx-auto mb-4 text-neon-orange">
+                                <i data-lucide="car" class="w-8 h-8"></i>
+                            </div>
+                            <h2 class="text-lg font-black uppercase text-white mb-2">Нет зарегистрированных авто</h2>
+                            <p class="text-xs sm:text-sm text-gray-400 mb-6">Добавьте машины и их номера во вкладке «Авто», чтобы начать судейство.</p>
+                            <button onclick="switchTab('cars')" class="px-6 py-3.5 rounded-2xl bg-neon-orange text-white font-extrabold text-sm shadow-lg shadow-neon-orange/25 active:scale-95 transition">
+                                + Добавить автомобили
+                            </button>
                         </div>
-                        <h2 class="text-lg font-black uppercase text-white mb-2">Нет зарегистрированных авто</h2>
-                        <p class="text-xs sm:text-sm text-gray-400 mb-6">Добавьте машины и их номера во вкладке «Авто», чтобы начать судейство.</p>
-                        <button onclick="switchTab('cars')" class="px-6 py-3.5 rounded-2xl bg-neon-orange text-white font-extrabold text-sm shadow-lg shadow-neon-orange/25 active:scale-95 transition">
-                            + Добавить автомобили
-                        </button>
                     </div>
                 `;
             }
 
             if (tournamentData.criteria.length === 0) {
                 return `
-                    <div class="tab-fade carbon-card rounded-3xl p-8 text-center mt-4">
-                        <div class="w-16 h-16 rounded-2xl bg-carbon-800 border border-white/10 flex items-center justify-center mx-auto mb-4 text-neon-cyan">
-                            <i data-lucide="sliders" class="w-8 h-8"></i>
+                    <div class="tab-fade space-y-3.5">
+                        ${timerPanelHtml}
+                        <div class="carbon-card rounded-3xl p-8 text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-carbon-800 border border-white/10 flex items-center justify-center mx-auto mb-4 text-neon-cyan">
+                                <i data-lucide="sliders" class="w-8 h-8"></i>
+                            </div>
+                            <h2 class="text-lg font-black uppercase text-white mb-2">Не настроены пункты оценки</h2>
+                            <p class="text-xs sm:text-sm text-gray-400 mb-6">Создайте критерии начисления баллов во вкладке «Пункты».</p>
+                            <button onclick="switchTab('criteria')" class="px-6 py-3.5 rounded-2xl bg-neon-cyan text-carbon-950 font-extrabold text-sm shadow-lg shadow-neon-cyan/20 active:scale-95 transition">
+                                + Настроить пункты
+                            </button>
                         </div>
-                        <h2 class="text-lg font-black uppercase text-white mb-2">Не настроены пункты оценки</h2>
-                        <p class="text-xs sm:text-sm text-gray-400 mb-6">Создайте критерии начисления баллов во вкладке «Пункты».</p>
-                        <button onclick="switchTab('criteria')" class="px-6 py-3.5 rounded-2xl bg-neon-cyan text-carbon-950 font-extrabold text-sm shadow-lg shadow-neon-cyan/20 active:scale-95 transition">
-                            + Настроить пункты
-                        </button>
                     </div>
                 `;
             }
@@ -1249,6 +1676,9 @@
 
             return `
                 <div class="tab-fade space-y-3.5">
+                    <!-- Панель управления таймерами -->
+                    ${timerPanelHtml}
+
                     <!-- Переключатель 3 раундов -->
                     <div class="grid grid-cols-3 gap-1.5 bg-carbon-900 p-1.5 rounded-2xl border border-white/10">
                         ${[1, 2, 3].map(rNum => {
@@ -2030,7 +2460,7 @@
                                         <i data-lucide="link" class="w-3.5 h-3.5"></i> Ссылка для участников (Зрителей)
                                     </span>
                                 </div>
-                                <p class="text-[11px] text-gray-400">Кинь эту ссылку в чат игры: в неё уже вшит адрес твоей базы. Игроки откроют её и сразу увидят LIVE-табло без настроек.</p>
+                                <p class="text-[11px] text-gray-400">Кинь эту ссылку в чат игры: в неё уже вшит адрес твоей базы. Игроки откроют её и сразу увидят LIVE-табло и таймер без настроек.</p>
                                 <div class="flex gap-2">
                                     <input type="text" readonly value="${escapeHtml(inviteLink)}" 
                                         class="flex-1 px-3 py-2 rounded-xl bg-carbon-900 border border-white/10 text-[11px] font-mono text-gray-300 select-all" />
@@ -2115,7 +2545,7 @@
             }
 
             uiState.firebaseUrl = cleanUrl;
-            localStorage.setItem(LOCAL_FB_URL_KEY, cleanUrl);
+            try { localStorage.setItem(LOCAL_FB_URL_KEY, cleanUrl); } catch (err) {}
             connectFirebaseStream();
             pushDataToCloud(true);
             renderApp();
@@ -2128,7 +2558,7 @@
             }
             uiState.firebaseUrl = '';
             uiState.syncStatus = 'local';
-            localStorage.removeItem(LOCAL_FB_URL_KEY);
+            try { localStorage.removeItem(LOCAL_FB_URL_KEY); } catch (err) {}
             showToast('Облако отключено. Включён локальный режим.', 'info');
             renderApp();
         }
@@ -2169,6 +2599,16 @@
             }
         }
 
+        function confirmResetScores() {
+            openModal('Обнулить все баллы?', `
+                <p class="text-sm text-gray-300 mb-5">Сбросить баллы всех участников во всех 3 раундах на ноль? Список машин и пунктов останется.</p>
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="flex-1 py-3 rounded-xl bg-carbon-800 text-gray-300 font-bold text-sm">Отмена</button>
+                    <button onclick="executeResetScores()" class="flex-1 py-3 rounded-xl bg-neon-orange text-white font-extrabold text-sm">Обнулить</button>
+                </div>
+            `);
+        }
+
         function executeResetScores() {
             tournamentData.cars.forEach(car => {
                 car.scores = { 1: {}, 2: {}, 3: {} };
@@ -2193,7 +2633,7 @@
             const keepPin = tournamentData.judgePin || '7777';
             tournamentData = normalizeTournamentStructure(JSON.parse(JSON.stringify(DEFAULT_TOURNAMENT_DATA)));
             tournamentData.judgePin = keepPin;
-            uiState.selectedCarId = tournamentData.cars[0].id;
+            uiState.selectedCarId = tournamentData.cars[0] ? tournamentData.cars[0].id : null;
             commitTournamentChanges(true);
             closeModal();
             showToast('Шаблон загружен', 'info');
@@ -2252,13 +2692,24 @@
         // ==========================================
         // 15. ЗАПУСК ПРИЛОЖЕНИЯ
         // ==========================================
-        window.addEventListener('DOMContentLoaded', () => {
-            initEnvironment();
-            renderApp();
-            if (uiState.firebaseUrl) {
-                connectFirebaseStream();
+        function bootstrapApp() {
+            try {
+                initEnvironment();
+                renderApp();
+                startTimerTicker();
+                if (uiState.firebaseUrl) {
+                    connectFirebaseStream();
+                }
+            } catch (err) {
+                console.error('Ошибка инициализации приложения:', err);
             }
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootstrapApp);
+        } else {
+            bootstrapApp();
+        }
     </script>
 </body>
 </html>
